@@ -1,0 +1,172 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Proyectos</h1>
+      <p class="text-muted mb-0">Gestiona todos los proyectos y asigna valor monetario</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <button class="btn btn-primary-custom" (click)="openNewProjectModal()">
+        <i class="bi bi-plus-lg"></i> Nuevo Proyecto
+      </button>
+    }
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-primary">{{ totalProjects }}</h3>
+        <small class="text-muted">Total</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-warning">{{ inProgressProjects }}</h3>
+        <small class="text-muted">En Progreso</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-success">{{ completedProjects }}</h3>
+        <small class="text-muted">Completados</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-info">{{ totalValue | currency:'':'' }}</h3>
+        <small class="text-muted">Valor Total</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects Table -->
+  <div class="card-custom">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Cliente</th>
+              <th>Manager</th>
+              <th>Valor</th>
+              <th>Estado</th>
+              <th>Progreso</th>
+              <th>Fecha Fin</th>
+              @if (isAdminOrManager()) {
+                <th>Acciones</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (project of proyectos; track project.id) {
+              <tr class="fade-in">
+                <td>
+                  <strong>{{ project.nombre }}</strong>
+                  @if (project.descripcion) {
+                    <small class="d-block text-muted">{{ project.descripcion }}</small>
+                  }
+                </td>
+                <td>{{ project.clienteNombre }}</td>
+                <td>{{ project.managerNombre }}</td>
+                <td>
+                  <strong class="text-success">{{ project.valorProyecto | currency:'':'' }}</strong>
+                </td>
+                <td>
+                  <span class="badge-custom" [class]="getStatusBadge(project.estado)">
+                    {{ project.estado }}
+                  </span>
+                </td>
+                <td style="min-width: 120px;">
+                  <div class="progress" style="height: 8px;">
+                    <div class="progress-bar"
+                         [style.width.%]="project.porcentajeAvance"
+                         [class]="getProgressBarClass(project.porcentajeAvance)">
+                    </div>
+                  </div>
+                  <small>{{ project.porcentajeAvance }}%</small>
+                </td>
+                <td>{{ project.fechaFin | date:'shortDate' }}</td>
+                @if (isAdminOrManager()) {
+                  <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="editProject(project)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (isAdmin()) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="deleteProject(project)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Confirmar Eliminar -->
+@if (showDeleteConfirm) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar Eliminación</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de eliminar el proyecto <strong>{{ projectToDelete?.nombre }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" (click)="confirmDeleteProject()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Nuevo/Editar Proyecto -->
+@if (showModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingProject ? 'Editar Proyecto' : 'Nuevo Proyecto' }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Nombre</label>
+          <input type="text" class="form-control" [(ngModel)]="newProject.nombre" placeholder="Nombre del proyecto">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" [(ngModel)]="newProject.descripcion" rows="2" placeholder="Descripción..."></textarea>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Cliente</label>
+            <select class="form-select" [(ngModel)]="newProject.clienteId">
+              <option value="">Seleccionar...</option>
+              @for (c of clientes; track c.id) {
+                <option [value]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Manager</label>
+            <select class="form-select" [(ngModel)]="newProject.managerId">
+              <option value="">Seleccionar...</option>
+              @for (u of managers; track u.id) {
+                <option [value]="u.id">{{ u.nombre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-4">
+            <label class="form-label">Valor del Proyecto ($)</label>
+            <input type="number" class="form-control" [(ngModel)]="newProject.valorProyecto" placeholder="0.00">
+          </div>
+          <d

@@ -1,0 +1,341 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Pagos y Cobros</h1>
+      <p class="text-muted mb-0">{{ isEmployee() ? 'Tus pagos acumulados' : 'Gestiona pagos, cobros y anticipos' }}</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" (click)="openNewCobroModal()">
+          <i class="bi bi-cash-coin"></i> Nuevo Cobro
+        </button>
+        <button class="btn btn-primary-custom" (click)="openNewPagoModal()">
+          <i class="bi bi-plus-lg"></i> Nuevo Pago
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card-custom p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="metric-icon bg-success-light">
+            <i class="bi bi-cash-stack text-success"></i>
+          </div>
+          <div>
+            <h3>{{ totalPagado | currency:'':'' }}</h3>
+            <p class="text-muted mb-0">Total Pagado</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card-custom p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="metric-icon bg-warning-light">
+            <i class="bi bi-hourglass-split text-warning"></i>
+          </div>
+          <div>
+            <h3>{{ totalPendiente | currency:'':'' }}</h3>
+            <p class="text-muted mb-0">Pendiente</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card-custom p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light">
+            <i class="bi bi-wallet2 text-info"></i>
+          </div>
+          <div>
+            <h3>{{ totalAnticipos | currency:'':'' }}</h3>
+            <p class="text-muted mb-0">Anticipos</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    @if (isEmployee()) {
+      <div class="col-md-3">
+        <div class="card-custom p-3">
+          <div class="d-flex align-items-center gap-3">
+            <div class="metric-icon bg-primary-light">
+              <i class="bi bi-person-check text-primary"></i>
+            </div>
+            <div>
+              <h3>{{ miAcumulado | currency:'':'' }}</h3>
+              <p class="text-muted mb-0">Tu Acumulado</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Filters -->
+  @if (isAdminOrManager()) {
+    <div class="card-custom mb-4">
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label">Tipo</label>
+            <select class="form-select" [(ngModel)]="filterTipo">
+              <option value="">Todos</option>
+              <option value="COBRO_CLIENTE">Cobros a Clientes</option>
+              <option value="PAGO_EMPLEADO">Pagos a Empleados</option>
+              <option value="ANTICIPO_EMPLEADO">Anticipos</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Empleado</label>
+            <select class="form-select" [(ngModel)]="filterEmpleado">
+              <option value="">Todos</option>
+              @for (u of empleados; track u.id) {
+                <option [value]="u.id">{{ u.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Estado</label>
+            <select class="form-select" [(ngModel)]="filterEstado">
+              <option value="">Todos</option>
+              <option value="PENDIENTE">Pendiente</option>
+              <option value="PARCIAL">Parcial</option>
+              <option value="PAGADO">Pagado</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary-custom w-100" (click)="applyFilters()">
+              <i class="bi bi-funnel"></i> Filtrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Payments Table -->
+  <div class="card-custom">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+          <thead>
+            <tr>
+              @if (isAdminOrManager()) {
+                <th>Tipo</th>
+                <th>Cliente/Empleado</th>
+              }
+              <th>Proyecto</th>
+              <th>Monto Total</th>
+              <th>Pagado</th>
+              <th>Saldo</th>
+              <th>Estado</th>
+              @if (isAdminOrManager()) {
+                <th>Acciones</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of filteredPagos; track p.id) {
+              <tr class="fade-in">
+                @if (isAdminOrManager()) {
+                  <td>
+                    <span class="badge" [class]="getTipoBadge(p.tipoMovimiento)">
+                      {{ p.tipoMovimiento }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi" [class]="p.tipoMovimiento === 'COBRO_CLIENTE' ? 'bi-building' : 'bi-person-circle'"></i>
+                      <div>
+                        <strong>{{ p.clienteNombre || p.empleadoNombre }}</strong>
+                        @if (p.tipoPagoEmpleado) {
+                          <small class="d-block text-muted">{{ p.tipoPagoEmpleado }}</small>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                }
+                <td>{{ p.proyectoNombre || 'N/A' }}</td>
+                <td><strong>{{ p.montoTotal | currency:'':'' }}</strong></td>
+                <td>{{ p.montoPagado | currency:'':'' }}</td>
+                <td>
+                  <span [class]="p.saldoPendiente > 0 ? 'text-danger' : 'text-success'">
+                    {{ p.saldoPendiente | currency:'':'' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class]="getStatusBadge(p.estado)">
+                    {{ p.estado }}
+                  </span>
+                </td>
+                @if (isAdminOrManager()) {
+                  <td>
+                    @if (p.saldoPendiente > 0 && p.tipoMovimiento !== 'ANTICIPO_EMPLEADO') {
+                      <button class="btn btn-sm btn-primary-custom me-1"
+                              (click)="openAbonoModal(p)">
+                        <i class="bi bi-plus-circle"></i> Abono
+                      </button>
+                    }
+                    <button class="btn btn-sm btn-outline-danger"
+                            (click)="deletePago(p)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Nuevo/Editar Pago -->
+@if (showModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ modalType === 'cobro' ? 'Nuevo Cobro a Cliente' : modalType === 'anticipo' ? 'Nuevo Anticipo' : 'Nuevo Pago a Empleado' }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Tipo</label>
+          <select class="form-select" [(ngModel)]="modalType" (change)="onTipoChange()">
+            <option value="cobro">Cobro a Cliente</option>
+            <option value="pago">Pago a Empleado</option>
+            <option value="anticipo">Anticipo a Empleado</option>
+          </select>
+        </div>
+
+        @if (modalType === 'cobro') {
+          <div class="mb-3">
+            <label class="form-label">Cliente</label>
+            <select class="form-select" [(ngModel)]="newPago.clienteId">
+              <option value="">Seleccionar...</option>
+              @for (c of clientes; track c.id) {
+                <option [value]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="mb-3">
+            <label class="form-label">Empleado</label>
+            <select class="form-select" [(ngModel)]="newPago.empleadoId">
+              <option value="">Seleccionar...</option>
+              @for (u of empleados; track u.id) {
+                <option [value]="u.id">{{ u.nombre }}</option>
+              }
+            </select>
+          </div>
+          @if (modalType === 'pago') {
+            <div class="mb-3">
+              <label class="form-label">Tipo de Pago</label>
+              <select class="form-select" [(ngModel)]="newPago.tipoPagoEmpleado">
+                <option value="HOURLY">Por Horas</option>
+                <option value="MONTHLY">Mensual</option>
+                <option value="BIWEEKLY">Quincenal</option>
+                <option value="PER_PROJECT">Por Proyecto</option>
+              </select>
+            </div>
+          }
+        }
+
+        <div class="mb-3">
+          <label class="form-label">Proyecto (Opcional)</label>
+          <select class="form-select" [(ngModel)]="newPago.proyectoId">
+            <option value="">Ninguno</option>
+            @for (p of proyectos; track p.id) {
+              <option [value]="p.id">{{ p.nombre }} ({{ p.valorProyecto | currency:'':'' }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Monto Total</label>
+          <input type="number" class="form-control" [(ngModel)]="newPago.montoTotal" placeholder="0.00">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Fecha Creación</label>
+          <input type="date" class="form-control" [(ngModel)]="newPago.fechaCreacion">
+        </div>
+
+        <div class="mb-3 mt-3">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" [(ngModel)]="newPago.descripcion" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="savePago()">
+          <i class="bi bi-check"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Confirmar Eliminar -->
+@if (showDeleteConfirm) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar Eliminación</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de eliminar este pago de <strong>{{ pagoToDelete?.clienteNombre || pagoToDelete?.empleadoNombre }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" (click)="confirmDeletePago()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+}
+@if (showAbonoModal) {
+  <div class="modal-overlay" (click)="closeAbonoModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Registrar Abono</h3>
+        <button class="btn-close" (click)="closeAbonoModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Saldo pendiente:</strong> {{ selectedPago?.saldoPendiente | currency:'':'' }}</p>
+        <div class="mb-3">
+          <label class="form-label">Monto del Abono</label>
+          <input type="number" class="form-control" [(ngModel)]="newAbono.monto" placeholder="0.00">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Fecha</label>
+          <input type="date" class="form-control" [(ngModel)]="newAbono.fecha">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Método de Pago</label>
+          <select class="form-select" [(ngModel)]="newAbono.metodoPago">
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
+            <option value="TARJETA_CREDITO">Tarjeta de Crédito</option>
+            <option value="TARJETA_DEBITO">Tarjeta de Débito</option>
+            <option value="CHEQUE">Cheque</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Notas</label>
+          <textarea class="form-control" [(ngModel)]="newAbono.notas" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeAbonoModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="saveAbono()">
+          <i class="bi bi-check"></i> Guardar Abono
+        </button>
+      </div>
+    </div>
+  </div>
+}

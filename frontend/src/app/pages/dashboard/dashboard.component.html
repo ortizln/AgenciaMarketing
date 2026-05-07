@@ -1,0 +1,169 @@
+<div class="dashboard">
+  <div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p class="text-muted">Bienvenido, {{ getUserName() }}</p>
+  </div>
+
+  <!-- Metrics Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6" *ngIf="isAdminOrManager()">
+      <div class="card metric-card">
+        <div class="card-body">
+          <div class="metric-icon bg-primary-light">
+            <i class="bi bi-people-fill text-primary"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ totalClients }}</h3>
+            <p class="text-muted mb-0">Clientes</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card">
+        <div class="card-body">
+          <div class="metric-icon bg-success-light">
+            <i class="bi bi-kanban-fill text-success"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ totalProjects }}</h3>
+            <p class="text-muted mb-0">Proyectos</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card metric-card">
+        <div class="card-body">
+          <div class="metric-icon bg-warning-light">
+            <i class="bi bi-check2-square text-warning"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ pendingTasks }}</h3>
+            <p class="text-muted mb-0">Tareas Pendientes</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6" *ngIf="isAdminOrManager()">
+      <div class="card metric-card">
+        <div class="card-body">
+          <div class="metric-icon bg-info-light">
+            <i class="bi bi-cash-stack text-info"></i>
+          </div>
+          <div class="metric-content">
+            <h3>{{ monthlyPayments }}</h3>
+            <p class="text-muted mb-0">Pagos del Mes</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Projects -->
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card-custom">
+        <div class="card-header">
+          <h5 class="mb-0">Proyectos Recientes</h5>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover table-responsive table-bordered mb-0">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Cliente</th>
+                  <th>Estado</th>
+                  <th>Progreso</th>
+                  <th *ngIf="isAdminOrManager()">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let project of recentProjects" class="fade-in">
+                  <td>{{ project.nombre }}</td>
+                  <td>{{ project.clienteNombre }}</td>
+                  <td>
+                    <span class="badge-custom" [class]="getStatusBadge(project.estado)">
+                      {{ project.estado }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="progress" style="height: 8px;">
+                      <div class="progress-bar" [style.width.%]="project.porcentajeAvance"
+                           [class]="getProgressBarClass(project.porcentajeAvance)">
+                      </div>
+                    </div>
+                    <small>{{ project.porcentajeAvance }}%</small>
+                  </td>
+                  <td *ngIf="isAdminOrManager()">
+                    <button class="btn btn-sm btn-outline-primary me-1">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button *ngIf="isAdmin()" class="btn btn-sm btn-outline-danger">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Employee View: My Tasks -->
+    <div class="col-lg-4" *ngIf="isEmployee()">
+      <div class="card-custom">
+        <div class="card-header">
+          <h5 class="mb-0">Mis Tareas</h5>
+        </div>
+        <div class="card-body">
+          <div class="task-list">
+            <div class="task-item" *ngFor="let task of myTasks">
+              <div class="task-status" [class]="getTaskStatusClass(task.estado)"></div>
+              <div class="task-content">
+                <h6>{{ task.nombre }}</h6>
+                <small class="text-muted">{{ task.proyectoNombre }}</small>
+              </div>
+              <span class="badge-custom" [class]="getStatusBadge(task.estado)">
+                {{ task.estado }}
+              </span>
+            </div>
+          </div>
+          <a routerLink="/tareas" class="btn btn-sm btn-outline-primary w-100 mt-3">
+            Ver todas mis tareas
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin/Manager: Recent Payments -->
+    <div class="col-lg-4" *ngIf="isAdminOrManager()">
+      <div class="card-custom">
+        <div class="card-header">
+          <h5 class="mb-0">Pagos Recientes</h5>
+        </div>
+        <div class="card-body">
+          <div class="payment-list">
+            <div class="payment-item" *ngFor="let payment of recentPayments">
+              <div class="payment-info">
+                <h6>{{ payment.usuarioNombre }}</h6>
+                <small class="text-muted">{{ payment.fecha | date:'shortDate' }}</small>
+              </div>
+              <span class="badge-custom" [class]="getStatusBadge(payment.estado)">
+                {{ payment.monto }}
+              </span>
+            </div>
+          </div>
+          <a routerLink="/pagos" class="btn btn-sm btn-outline-primary w-100 mt-3">
+            Ver todos los pagos
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

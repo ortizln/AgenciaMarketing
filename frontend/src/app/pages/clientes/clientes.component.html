@@ -1,0 +1,147 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Clientes</h1>
+      <p class="text-muted mb-0">Gestiona todos los clientes</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <button class="btn btn-primary-custom" (click)="openNewClientModal()">
+        <i class="bi bi-plus-lg"></i> Nuevo Cliente
+      </button>
+    }
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-primary">{{ totalClients }}</h3>
+        <small class="text-muted">Total</small>
+      </div>
+    </div>
+    <div class="col-md-4 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-success">{{ activeClients }}</h3>
+        <small class="text-muted">Activos</small>
+      </div>
+    </div>
+    <div class="col-md-4 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-info">{{ withProjects }}</h3>
+        <small class="text-muted">Con Proyectos</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clients Table -->
+  <div class="card-custom">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>Contacto</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (client of clientes; track client.id) {
+              <tr class="fade-in">
+                <td>
+                  <strong>{{ client.nombreEmpresa }}</strong>
+                  <small class="d-block text-muted">{{ client.direccion }}</small>
+                </td>
+                <td>{{ client.contactoNombre }}</td>
+                <td>{{ client.contactoEmail }}</td>
+                <td>{{ client.contactoTelefono }}</td>
+                <td>
+                  <span class="badge-custom" [class]="client.estado === 'ACTIVO' ? 'badge-success' : 'badge-danger'">
+                    {{ client.estado }}
+                  </span>
+                </td>
+                <td>
+                  <button class="btn btn-sm btn-outline-custom me-1" (click)="editClient(client)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  @if (isAdmin()) {
+                    <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(client)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cliente -->
+  @if (showModal) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ isEditing ? 'Editar' : 'Nuevo' }} Cliente</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label>Empresa</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedClient.nombreEmpresa" placeholder="Nombre de la empresa">
+          </div>
+          <div class="form-group mb-3">
+            <label>Contacto</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedClient.contactoNombre" placeholder="Nombre del contacto">
+          </div>
+          <div class="form-group mb-3">
+            <label>Email</label>
+            <input type="email" class="form-control" [(ngModel)]="selectedClient.contactoEmail" placeholder="Email">
+          </div>
+          <div class="form-group mb-3">
+            <label>Teléfono</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedClient.contactoTelefono" placeholder="Teléfono">
+          </div>
+          <div class="form-group mb-3">
+            <label>Dirección</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedClient.direccion" placeholder="Dirección">
+          </div>
+          <div class="form-group mb-3">
+            <label>Estado</label>
+            <select class="form-control" [(ngModel)]="selectedClient.estado">
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-primary-custom" (click)="saveClient()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Eliminar -->
+  @if (showDeleteConfirm) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Confirmar Eliminación</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <p>¿Estás seguro de eliminar a <strong>{{ clientToDelete?.nombreEmpresa }}</strong>?</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-danger" (click)="deleteClient()">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,66 @@
+<div class="login-page">
+  <!-- Left Side - Login Form -->
+  <div class="login-form-section">
+    <div class="login-card card-custom fade-in">
+      <div class="login-header">
+        <i class="bi bi-bar-chart-line-fill login-logo"></i>
+        <h2>AgenciaPro</h2>
+        <p class="text-muted">Inicia sesión para continuar</p>
+      </div>
+      
+      <div class="login-body">
+        @if (errorMessage) {
+          <div class="alert-danger-custom mb-3">
+            <i class="bi bi-exclamation-triangle"></i> {{ errorMessage }}
+          </div>
+        }
+        
+        <div class="mb-3">
+          <label for="email" class="form-label">Correo electrónico</label>
+          <input type="email" class="form-control-custom" id="email" [(ngModel)]="email" 
+                 placeholder="admin@agencia.com" required>
+        </div>
+        
+        <div class="mb-3">
+          <label for="password" class="form-label">Contraseña</label>
+          <input type="password" class="form-control-custom" id="password" [(ngModel)]="password" 
+                 placeholder="********" required>
+        </div>
+        
+        <button class="btn-primary-custom w-100 btn-login" (click)="login()" [disabled]="isLoading">
+          @if (!isLoading) {
+            <span>Iniciar Sesión</span>
+          } @else {
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span class="ms-2">Cargando...</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side - Image Carousel -->
+  <div class="login-carousel-section">
+    <div class="carousel-container">
+      <div class="carousel-slides" [style.transform]="'translateX(-' + currentSlide * 100 + '%)'">
+        @for (slide of carouselSlides; track slide.id) {
+          <div class="carousel-slide">
+            <div class="slide-image" [style.background-image]="'url(' + slide.image + ')'"></div>
+            <div class="slide-overlay"></div>
+            <div class="slide-content">
+              <h3>{{ slide.title }}</h3>
+              <p>{{ slide.description }}</p>
+            </div>
+          </div>
+        }
+      </div>
+      
+      <!-- Carousel Indicators -->
+      <div class="carousel-indicators">
+        @for (slide of carouselSlides; track slide.id; let i = $index) {
+          <button class="indicator" [class.active]="i === currentSlide" (click)="goToSlide(i)"></button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,180 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Usuarios</h1>
+      <p class="text-muted mb-0">Gestiona todos los usuarios del sistema</p>
+    </div>
+    <button class="btn btn-primary-custom" (click)="openNewUserModal()">
+      <i class="bi bi-plus-lg"></i> Nuevo Usuario
+    </button>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-primary">{{ totalUsers }}</h3>
+        <small class="text-muted">Total</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-success">{{ activeUsers }}</h3>
+        <small class="text-muted">Activos</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-warning">{{ managerCount }}</h3>
+        <small class="text-muted">Managers</small>
+      </div>
+    </div>
+    <div class="col-md-3 col-6">
+      <div class="card-custom p-3">
+        <h3 class="text-info">{{ employeeCount }}</h3>
+        <small class="text-muted">Empleados</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="card-custom">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Email</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Salario</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of usuarios; track user.id) {
+              <tr class="fade-in">
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-person-circle fs-4 text-muted"></i>
+                    <div>
+                      <strong>{{ user.nombre }}</strong>
+                      <small class="d-block text-muted">{{ user.tipoPago === 'FIJO' ? 'Salario fijo' : 'Por tarea' }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ user.email }}</td>
+                <td>
+                  <span class="badge-custom" [class]="getRolBadge(user.rol)">
+                    {{ user.rol }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge-custom" [class]="user.estado === 'ACTIVO' ? 'badge-success' : 'badge-danger'">
+                    {{ user.estado }}
+                  </span>
+                </td>
+                <td>
+                    @if (user.tipoPago === 'FIJO') {
+                      <strong>{{ user.salarioFijo }}</strong>
+                    } @else {
+                      <span class="text-muted">Por tarea</span>
+                    }
+                </td>
+                <td>
+                  <button class="btn btn-sm btn-outline-custom me-1" (click)="editUser(user)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger me-1" (click)="confirmDelete(user)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  <button class="btn btn-sm" [class]="user.estado === 'ACTIVO' ? 'btn-outline-warning' : 'btn-outline-success'" (click)="toggleUserStatus(user)">
+                    @if (user.estado === 'ACTIVO') {
+                      <i class="bi bi-lock"></i> Desactivar
+                    } @else {
+                      <i class="bi bi-unlock"></i> Activar
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nuevo/Editar Usuario -->
+  @if (showModal) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ isEditing ? 'Editar' : 'Nuevo' }} Usuario</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label>Nombre</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedUser.nombre" placeholder="Nombre completo">
+          </div>
+          <div class="form-group mb-3">
+            <label>Email</label>
+            <input type="email" class="form-control" [(ngModel)]="selectedUser.email" placeholder="Email">
+          </div>
+          <div class="form-group mb-3">
+            <label>Rol</label>
+            <select class="form-control" [(ngModel)]="selectedUser.rol">
+              <option value="ADMIN">Administrador</option>
+              <option value="MANAGER">Manager</option>
+              <option value="EMPLEADO">Empleado</option>
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label>Tipo de Pago</label>
+            <select class="form-control" [(ngModel)]="selectedUser.tipoPago">
+              <option value="FIJO">Salario Fijo</option>
+              <option value="POR_TAREA">Por Tarea</option>
+            </select>
+          </div>
+          @if (selectedUser.tipoPago === 'FIJO') {
+            <div class="form-group mb-3">
+              <label>Salario Fijo</label>
+              <input type="number" class="form-control" [(ngModel)]="selectedUser.salarioFijo" placeholder="0.00">
+            </div>
+          }
+          <div class="form-group mb-3">
+            <label>Estado</label>
+            <select class="form-control" [(ngModel)]="selectedUser.estado">
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-primary-custom" (click)="saveUser()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Eliminar -->
+  @if (showDeleteConfirm) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Confirmar Eliminación</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <p>¿Estás seguro de eliminar a <strong>{{ userToDelete?.nombre }}</strong>?</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-danger" (click)="deleteUser()">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,18 @@
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.placeholder-chart {
+  background: var(--color-bg);
+  border-radius: var(--border-radius-sm);
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
