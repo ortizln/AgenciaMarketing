@@ -169,4 +169,22 @@
             <label class="form-label">Valor del Proyecto ($)</label>
             <input type="number" class="form-control" [(ngModel)]="newProject.valorProyecto" placeholder="0.00">
           </div>
-          <d
+          <div class="col-md-4">
+            <label class="form-label">Fecha Inicio</label>
+            <input type="date" class="form-control" [(ngModel)]="newProject.fechaInicio">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Fecha Fin</label>
+            <input type="date" class="form-control" [(ngModel)]="newProject.fechaFin">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="saveProject()">
+          <i class="bi bi-check"></i> {{ editingProject ? 'Actualizar' : 'Crear' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -72,7 +72,6 @@ export class TareasComponent implements OnInit {
   }
 
   loadPaymentHistory() {
-    // TODO: Load from PagoService
     this.paymentHistory = [
       { id: 1, fecha: new Date('2026-05-16'), monto: 500, estado: 'PAGADO', notas: 'Pago por tarea aprobada' },
       { id: 2, fecha: new Date('2026-04-15'), monto: 600, estado: 'PAGADO', notas: 'Pago mensual abril' }
@@ -157,4 +156,48 @@ export class TareasComponent implements OnInit {
 
   approveTask(task: Tarea) {
     if (task.id) {
-      this.tareaService.update(task.id,
+      this.tareaService.update(task.id, {
+        ...task,
+        estado: 'APROBADO',
+        cumplida: true,
+        fechaCumplimiento: new Date().toISOString().split('T')[0]
+      }).subscribe({
+        next: () => this.loadTasks(),
+        error: (err) => console.error('Error approving task:', err)
+      });
+    }
+  }
+
+  toggleCumplimiento(task: Tarea) {
+    if (task.id) {
+      const nuevoEstado = !task.cumplida;
+      this.tareaService.update(task.id, {
+        ...task,
+        cumplida: nuevoEstado,
+        fechaCumplimiento: nuevoEstado ? new Date().toISOString().split('T')[0] : undefined
+      }).subscribe({
+        next: () => this.loadTasks(),
+        error: (err) => console.error('Error updating cumplimiento:', err)
+      });
+    }
+  }
+
+  closeModal() {
+    this.showModal = false;
+    this.showDeleteConfirm = false;
+    this.selectedTask = {};
+    this.taskToDelete = null;
+  }
+
+  isAdmin(): boolean {
+    return this.authService.hasRole('ADMIN');
+  }
+
+  isAdminOrManager(): boolean {
+    return this.authService.hasRole('ADMIN') || this.authService.hasRole('MANAGER');
+  }
+
+  isEmployee(): boolean {
+    return this.authService.hasRole('EMPLEADO');
+  }
+}

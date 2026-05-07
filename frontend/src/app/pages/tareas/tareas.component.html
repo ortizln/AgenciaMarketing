@@ -213,3 +213,79 @@
     </div>
   }
 </div>
+
+<!-- Modal Editar Tarea -->
+@if (showModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Editar Tarea</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label>Nombre</label>
+          <input type="text" class="form-control" [(ngModel)]="selectedTask.nombre" placeholder="Nombre de la tarea">
+        </div>
+        <div class="form-group mb-3">
+          <label>Descripción</label>
+          <textarea class="form-control" [(ngModel)]="selectedTask.descripcion" rows="2" placeholder="Descripción..."></textarea>
+        </div>
+        <div class="form-group mb-3">
+          <label>Proyecto</label>
+          <select class="form-control" [(ngModel)]="selectedTask.proyectoId">
+            <option value="">Seleccionar...</option>
+            @for (p of proyectos; track p.id) {
+              <option [value]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group mb-3">
+          <label>Estado</label>
+          <select class="form-control" [(ngModel)]="selectedTask.estado">
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="EN_PROCESO">En Proceso</option>
+            <option value="FINALIZADO">Finalizado</option>
+            <option value="ENTREGADO">Entregado</option>
+            <option value="APROBADO">Aprobado</option>
+          </select>
+        </div>
+        <div class="form-group mb-3">
+          <label>Valor Económico</label>
+          <input type="number" class="form-control" [(ngModel)]="selectedTask.valorEconomico" placeholder="0.00">
+        </div>
+        <div class="form-group mb-3">
+          <label>Fecha Límite</label>
+          <input type="date" class="form-control" [(ngModel)]="selectedTask.fechaLimite">
+        </div>
+        <div class="form-check mb-3">
+          <input type="checkbox" class="form-check-input" [(ngModel)]="selectedTask.cumplida" id="cumplida">
+          <label class="form-check-label" for="cumplida">Tarea Cumplida</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="saveTask()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Confirmar Eliminar -->
+@if (showDeleteConfirm) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar Eliminación</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de eliminar la tarea <strong>{{ taskToDelete?.nombre }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" (click)="deleteTask()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+}
