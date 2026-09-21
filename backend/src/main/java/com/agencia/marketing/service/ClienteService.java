@@ -16,6 +16,9 @@ public class ClienteService {
     @Autowired
     private ClienteRepository clienteRepository;
 
+    @Autowired
+    private AuditoriaService auditoriaService;
+
     public List<ClienteDTO> getAllClientes() {
         return clienteRepository.findAll().stream()
                 .map(this::convertToDTO)
@@ -32,6 +35,7 @@ public class ClienteService {
     public ClienteDTO createCliente(ClienteDTO clienteDTO) {
         Cliente cliente = convertToEntity(clienteDTO);
         cliente = clienteRepository.save(cliente);
+        auditoriaService.registrar("CREAR", "CLIENTE", cliente.getId(), "Cliente: " + cliente.getNombreEmpresa());
         return convertToDTO(cliente);
     }
 
@@ -46,6 +50,7 @@ public class ClienteService {
         cliente.setDireccion(clienteDTO.getDireccion());
         cliente.setEstado(clienteDTO.getEstado());
         cliente = clienteRepository.save(cliente);
+        auditoriaService.registrar("ACTUALIZAR", "CLIENTE", cliente.getId(), "Cliente: " + cliente.getNombreEmpresa());
         return convertToDTO(cliente);
     }
 
@@ -55,6 +60,7 @@ public class ClienteService {
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
         cliente.setEstado(Cliente.Estado.INACTIVO);
         clienteRepository.save(cliente);
+        auditoriaService.registrar("INACTIVAR", "CLIENTE", id, "Cliente: " + cliente.getNombreEmpresa());
     }
 
     public Cliente getClienteEntityById(Long id) {

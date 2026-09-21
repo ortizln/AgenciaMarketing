@@ -28,6 +28,18 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/proyectos/proyectos.component').then(m => m.ProyectosComponent)
       },
       {
+        path: 'servicios',
+        canActivate: [RoleGuard],
+        data: { roles: ['ADMIN', 'MANAGER', 'EMPLEADO'] },
+        loadComponent: () => import('./pages/servicios/servicios.component').then(m => m.ServiciosComponent)
+      },
+      {
+        path: 'plantillas',
+        canActivate: [RoleGuard],
+        data: { roles: ['ADMIN', 'MANAGER', 'EMPLEADO'] },
+        loadComponent: () => import('./pages/plantillas/plantillas.component').then(m => m.PlantillasComponent)
+      },
+      {
         path: 'tareas',
         canActivate: [RoleGuard],
         data: { roles: ['ADMIN', 'MANAGER', 'EMPLEADO'] },

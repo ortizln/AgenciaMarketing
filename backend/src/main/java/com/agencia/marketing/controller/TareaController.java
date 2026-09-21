@@ -3,6 +3,7 @@ package com.agencia.marketing.controller;
 import com.agencia.marketing.dto.TareaDTO;
 import com.agencia.marketing.entity.Tarea;
 import com.agencia.marketing.service.TareaService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,12 +28,12 @@ public class TareaController {
     }
 
     @PostMapping
-    public ResponseEntity<TareaDTO> createTarea(@RequestBody TareaDTO tareaDTO) {
+    public ResponseEntity<TareaDTO> createTarea(@Valid @RequestBody TareaDTO tareaDTO) {
         return ResponseEntity.ok(tareaService.createTarea(tareaDTO));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TareaDTO> updateTarea(@PathVariable Long id, @RequestBody TareaDTO tareaDTO) {
+    public ResponseEntity<TareaDTO> updateTarea(@PathVariable Long id, @Valid @RequestBody TareaDTO tareaDTO) {
         return ResponseEntity.ok(tareaService.updateTarea(id, tareaDTO));
     }
 

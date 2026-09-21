@@ -1,13 +1,15 @@
 import { Component, OnInit, HostListener } from '@angular/core';
 import { RouterOutlet, Router, RouterModule, NavigationEnd } from '@angular/router';
 import { AuthService } from './services/auth.service';
+import { GlobalToastComponent } from './shared/global-toast.component';
 import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterModule],
+  imports: [RouterOutlet, RouterModule, GlobalToastComponent],
   template: `
+    <app-global-toast></app-global-toast>
     @if (isLoginPage) {
       <router-outlet></router-outlet>
     } @else {
@@ -57,6 +59,18 @@ import { filter } from 'rxjs/operators';
                   <span>Proyectos</span>
                 }
               </a>
+              <a routerLink="/servicios" routerLinkActive="active" class="nav-item">
+                <i class="bi bi-grid-1x2-fill"></i>
+                @if (!isCollapsed) {
+                  <span>Servicios</span>
+                }
+              </a>
+              <a routerLink="/plantillas" routerLinkActive="active" class="nav-item">
+                <i class="bi bi-collection-fill"></i>
+                @if (!isCollapsed) {
+                  <span>Plantillas</span>
+                }
+              </a>
               <a routerLink="/tareas" routerLinkActive="active" class="nav-item">
                 <i class="bi bi-check2-square"></i>
                 @if (!isCollapsed) {
@@ -69,18 +83,22 @@ import { filter } from 'rxjs/operators';
               @if (!isCollapsed) {
                 <div class="nav-section-title">ADMINISTRACIÓN</div>
               }
-              <a routerLink="/pagos" routerLinkActive="active" class="nav-item">
-                <i class="bi bi-cash-stack"></i>
-                @if (!isCollapsed) {
-                  <span>Pagos</span>
-                }
-              </a>
-              <a routerLink="/usuarios" routerLinkActive="active" class="nav-item">
-                <i class="bi bi-person-gear"></i>
-                @if (!isCollapsed) {
-                  <span>Usuarios</span>
-                }
-              </a>
+              @if (isAdminOrManager()) {
+                <a routerLink="/pagos" routerLinkActive="active" class="nav-item">
+                  <i class="bi bi-cash-stack"></i>
+                  @if (!isCollapsed) {
+                    <span>Pagos</span>
+                  }
+                </a>
+              }
+              @if (isAdmin()) {
+                <a routerLink="/usuarios" routerLinkActive="active" class="nav-item">
+                  <i class="bi bi-person-gear"></i>
+                  @if (!isCollapsed) {
+                    <span>Usuarios</span>
+                  }
+                </a>
+              }
               <a routerLink="/reportes" routerLinkActive="active" class="nav-item">
                 <i class="bi bi-graph-up"></i>
                 @if (!isCollapsed) {
@@ -730,8 +748,10 @@ export class AppComponent implements OnInit {
     const routeMap: {[key: string]: string} = {
       '/dashboard': 'Dashboard',
       '/clientes': 'Clientes',
-      '/proyectos': 'Proyectos',
-      '/tareas': 'Tareas',
+'/proyectos': 'Proyectos',
+          '/servicios': 'Servicios',
+          '/plantillas': 'Plantillas',
+          '/tareas': 'Tareas',
       '/pagos': 'Pagos',
       '/usuarios': 'Usuarios',
       '/reportes': 'Reportes'
@@ -766,6 +786,14 @@ export class AppComponent implements OnInit {
 
   getUserRole(): string {
     return this.authService.getUserRole() || '';
+  }
+
+  isAdmin(): boolean {
+    return this.authService.hasRole('ADMIN');
+  }
+
+  isAdminOrManager(): boolean {
+    return this.authService.hasRole('ADMIN') || this.authService.hasRole('MANAGER');
   }
 
   logout() {

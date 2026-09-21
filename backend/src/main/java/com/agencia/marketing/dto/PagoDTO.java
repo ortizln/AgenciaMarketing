@@ -1,5 +1,8 @@
 package com.agencia.marketing.dto;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -12,7 +15,11 @@ public class PagoDTO {
     private String empleadoNombre;
     private Long proyectoId;
     private String proyectoNombre;
+
+    @NotNull(message = "El monto total es obligatorio")
+    @DecimalMin(value = "0.0", inclusive = false, message = "El monto total debe ser mayor que 0")
     private Double montoTotal;
+
     private Double montoPagado;
     private Double saldoPendiente;
     private String estado; // PENDIENTE, PARCIAL, PAGADO, CANCELADO

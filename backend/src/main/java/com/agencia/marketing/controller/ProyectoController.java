@@ -2,6 +2,7 @@ package com.agencia.marketing.controller;
 
 import com.agencia.marketing.dto.ProyectoDTO;
 import com.agencia.marketing.service.ProyectoService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,12 +27,12 @@ public class ProyectoController {
     }
 
     @PostMapping
-    public ResponseEntity<ProyectoDTO> createProyecto(@RequestBody ProyectoDTO proyectoDTO) {
+    public ResponseEntity<ProyectoDTO> createProyecto(@Valid @RequestBody ProyectoDTO proyectoDTO) {
         return ResponseEntity.ok(proyectoService.createProyecto(proyectoDTO));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProyectoDTO> updateProyecto(@PathVariable Long id, @RequestBody ProyectoDTO proyectoDTO) {
+    public ResponseEntity<ProyectoDTO> updateProyecto(@PathVariable Long id, @Valid @RequestBody ProyectoDTO proyectoDTO) {
         return ResponseEntity.ok(proyectoService.updateProyecto(id, proyectoDTO));
     }
 

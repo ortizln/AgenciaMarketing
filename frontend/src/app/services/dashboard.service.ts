@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Dashboard } from '../models/dashboard.model';
+import { DashboardDTO } from '../models/dashboard.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -12,7 +12,7 @@ export class DashboardService {
 
   constructor(private http: HttpClient) {}
 
-  getDashboard(): Observable<Dashboard> {
-    return this.http.get<Dashboard>(this.apiUrl);
+  getDashboard(): Observable<DashboardDTO> {
+    return this.http.get<DashboardDTO>(this.apiUrl);
   }
 }

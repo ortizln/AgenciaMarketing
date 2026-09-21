@@ -1,0 +1,9 @@
+.page-header h1 {
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+}

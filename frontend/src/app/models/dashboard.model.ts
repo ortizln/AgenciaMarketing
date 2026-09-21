@@ -1,6 +1,26 @@
-export interface Dashboard {
+export interface DashboardDTO {
   tareasPendientes: number;
   proyectosActivos: number;
   pagosPendientes: number;
-  productividadPorUsuario: any;
+  productividadPorUsuario: unknown;
+}
+
+export interface DashboardProject {
+  nombre: string;
+  clienteNombre: string;
+  estado: string;
+  porcentajeAvance: number;
+}
+
+export interface DashboardTask {
+  nombre: string;
+  proyectoNombre: string;
+  estado: string;
+}
+
+export interface DashboardPayment {
+  usuarioNombre: string;
+  monto: number;
+  fecha: string;
+  estado: string;
 }

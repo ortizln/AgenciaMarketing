@@ -33,53 +33,97 @@
     </div>
   </div>
 
-  <!-- Clients Table -->
-  <div class="card-custom">
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
-          <thead>
-            <tr>
-              <th>Empresa</th>
-              <th>Contacto</th>
-              <th>Email</th>
-              <th>Teléfono</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (client of clientes; track client.id) {
-              <tr class="fade-in">
-                <td>
-                  <strong>{{ client.nombreEmpresa }}</strong>
-                  <small class="d-block text-muted">{{ client.direccion }}</small>
-                </td>
-                <td>{{ client.contactoNombre }}</td>
-                <td>{{ client.contactoEmail }}</td>
-                <td>{{ client.contactoTelefono }}</td>
-                <td>
-                  <span class="badge-custom" [class]="client.estado === 'ACTIVO' ? 'badge-success' : 'badge-danger'">
-                    {{ client.estado }}
-                  </span>
-                </td>
-                <td>
-                  <button class="btn btn-sm btn-outline-custom me-1" (click)="editClient(client)">
-                    <i class="bi bi-pencil"></i>
-                  </button>
-                  @if (isAdmin()) {
-                    <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(client)">
-                      <i class="bi bi-trash"></i>
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+  <!-- Search -->
+  <div class="card-custom mb-4">
+    <div class="card-body">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-8">
+          <input type="text" class="form-control" [(ngModel)]="searchTerm" placeholder="Buscar por empresa, contacto o email...">
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <button class="btn btn-primary-custom w-100" (click)="loadClientes()">
+            <i class="bi bi-search"></i> Buscar
+          </button>
+          @if (searchTerm) {
+            <button class="btn btn-outline-secondary" (click)="searchTerm = ''; loadClientes()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          }
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando clientes...</p>
+    </div>
+  }
+
+  <!-- Clients Table -->
+  @if (!loading) {
+    <div class="card-custom">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+            <thead>
+              <tr>
+                <th>Empresa</th>
+                <th>Contacto</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (client of clientes; track client.id) {
+                <tr class="fade-in">
+                  <td>
+                    <strong>{{ client.nombreEmpresa }}</strong>
+                    @if (client.direccion) {
+                      <small class="d-block text-muted">{{ client.direccion }}</small>
+                    }
+                  </td>
+                  <td>{{ client.contactoNombre }}</td>
+                  <td>{{ client.contactoEmail }}</td>
+                  <td>{{ client.contactoTelefono }}</td>
+                  <td>
+                    <span class="badge-custom" [class]="client.estado === 'ACTIVO' ? 'badge-success' : 'badge-danger'">
+                      {{ client.estado }}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="editClient(client)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (isAdmin()) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(client)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">No hay clientes registrados</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- Modal Cliente -->
   @if (showModal) {
@@ -92,7 +136,7 @@
         <div class="modal-body">
           <div class="form-group mb-3">
             <label>Empresa</label>
-            <input type="text" class="form-control" [(ngModel)]="selectedClient.nombreEmpresa" placeholder="Nombre de la empresa">
+            <input type="text" class="form-control" [(ngModel)]="selectedClient.nombreEmpresa" placeholder="Nombre de la empresa" required>
           </div>
           <div class="form-group mb-3">
             <label>Contacto</label>
@@ -120,7 +164,12 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-          <button class="btn btn-primary-custom" (click)="saveClient()">Guardar</button>
+          <button class="btn btn-primary-custom" (click)="saveClient()" [disabled]="saving || !selectedClient.nombreEmpresa">
+            @if (saving) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Guardar
+          </button>
         </div>
       </div>
     </div>

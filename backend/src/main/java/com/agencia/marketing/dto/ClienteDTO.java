@@ -1,14 +1,30 @@
 package com.agencia.marketing.dto;
 
 import com.agencia.marketing.entity.Cliente;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class ClienteDTO {
     private Long id;
+
+    @NotBlank(message = "El nombre de la empresa es obligatorio")
+    @Size(max = 150, message = "El nombre de la empresa no puede superar 150 caracteres")
     private String nombreEmpresa;
+
+    @Size(max = 100, message = "El nombre de contacto no puede superar 100 caracteres")
     private String contactoNombre;
+
+    @Email(message = "Email de contacto no válido")
+    @Size(max = 100, message = "El email no puede superar 100 caracteres")
     private String contactoEmail;
+
+    @Size(max = 20, message = "El teléfono no puede superar 20 caracteres")
     private String contactoTelefono;
+
+    @Size(max = 500, message = "La dirección no puede superar 500 caracteres")
     private String direccion;
+
     private Cliente.Estado estado;
 
     public ClienteDTO() {}

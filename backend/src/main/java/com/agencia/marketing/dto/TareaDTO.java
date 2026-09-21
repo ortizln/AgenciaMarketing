@@ -1,19 +1,39 @@
 package com.agencia.marketing.dto;
 
 import com.agencia.marketing.entity.Tarea;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
 public class TareaDTO {
     private Long id;
+
+    @NotBlank(message = "El nombre de la tarea es obligatorio")
+    @Size(max = 150, message = "El nombre no puede superar 150 caracteres")
     private String nombre;
+
+    @Size(max = 2000, message = "La descripción no puede superar 2000 caracteres")
     private String descripcion;
+
+    @NotNull(message = "La fecha límite es obligatoria")
     private LocalDate fechaLimite;
+
     private Tarea.Estado estado;
+
+    @DecimalMin(value = "0.0", inclusive = false, message = "El valor económico debe ser mayor que 0")
     private Double valorEconomico;
+
+    @NotNull(message = "El proyecto es obligatorio")
     private Long proyectoId;
+
     private String proyectoNombre;
+
+    @NotNull(message = "El empleado asignado es obligatorio")
     private Long asignadoAId;
+
     private String asignadoANombre;
     private Boolean cumplida;
     private LocalDate fechaCumplimiento;

@@ -4,7 +4,22 @@
     <p class="text-muted">Bienvenido, {{ getUserName() }}</p>
   </div>
 
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando dashboard...</p>
+    </div>
+  }
+
   <!-- Metrics Cards -->
+  @if (!loading) {
   <div class="row g-3 mb-4">
     <div class="col-md-3 col-sm-6" *ngIf="isAdminOrManager()">
       <div class="card metric-card">
@@ -166,4 +181,5 @@
       </div>
     </div>
   </div>
+  }
 </div>

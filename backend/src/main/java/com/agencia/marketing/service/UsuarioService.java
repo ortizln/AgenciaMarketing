@@ -20,6 +20,9 @@ public class UsuarioService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private AuditoriaService auditoriaService;
+
     public List<UsuarioDTO> getAllUsuarios() {
         return usuarioRepository.findAll().stream()
                 .map(this::convertToDTO)
@@ -37,6 +40,7 @@ public class UsuarioService {
         Usuario usuario = convertToEntity(usuarioDTO);
         usuario.setPassword(passwordEncoder.encode(usuarioDTO.getPassword()));
         usuario = usuarioRepository.save(usuario);
+        auditoriaService.registrar("CREAR", "USUARIO", usuario.getId(), "Usuario: " + usuario.getEmail());
         return convertToDTO(usuario);
     }
 
@@ -54,6 +58,7 @@ public class UsuarioService {
             usuario.setPassword(passwordEncoder.encode(usuarioDTO.getPassword()));
         }
         usuario = usuarioRepository.save(usuario);
+        auditoriaService.registrar("ACTUALIZAR", "USUARIO", id, "Usuario: " + usuario.getEmail());
         return convertToDTO(usuario);
     }
 
@@ -63,6 +68,7 @@ public class UsuarioService {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         usuario.setEstado(Usuario.Estado.INACTIVO);
         usuarioRepository.save(usuario);
+        auditoriaService.registrar("INACTIVAR", "USUARIO", id, "Usuario: " + usuario.getEmail());
     }
 
     public Usuario getUsuarioEntityById(Long id) {

@@ -1,16 +1,28 @@
 package com.agencia.marketing.dto;
 
 import com.agencia.marketing.entity.Comunicacion;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
 public class ComunicacionDTO {
     private Long id;
+
+    @NotNull(message = "El tipo es obligatorio")
     private Comunicacion.Tipo tipo;
+
+    @NotBlank(message = "El contenido es obligatorio")
+    @Size(max = 2000, message = "El contenido no puede superar 2000 caracteres")
     private String contenido;
+
     private Long tareaId;
     private Long proyectoId;
+
+    @NotNull(message = "El usuario es obligatorio")
     private Long usuarioId;
+
     private String usuarioNombre;
     private LocalDateTime fecha;
 

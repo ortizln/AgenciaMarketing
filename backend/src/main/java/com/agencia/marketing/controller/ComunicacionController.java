@@ -2,6 +2,7 @@ package com.agencia.marketing.controller;
 
 import com.agencia.marketing.dto.ComunicacionDTO;
 import com.agencia.marketing.service.ComunicacionService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +27,7 @@ public class ComunicacionController {
     }
 
     @PostMapping
-    public ResponseEntity<ComunicacionDTO> createComunicacion(@RequestBody ComunicacionDTO comunicacionDTO) {
+    public ResponseEntity<ComunicacionDTO> createComunicacion(@Valid @RequestBody ComunicacionDTO comunicacionDTO) {
         return ResponseEntity.ok(comunicacionService.createComunicacion(comunicacionDTO));
     }
 

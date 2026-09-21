@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { UsuarioService } from '../../services/usuario.service';
+import { Usuario } from '../../models/usuario.model';
 
 @Component({
   selector: 'app-usuarios',
@@ -12,64 +14,46 @@ import { AuthService } from '../../services/auth.service';
   styleUrls: ['./usuarios.component.css']
 })
 export class UsuariosComponent implements OnInit {
-  usuarios: any[] = [];
+  usuarios: Usuario[] = [];
   totalUsers = 0;
   activeUsers = 0;
   managerCount = 0;
   employeeCount = 0;
 
+  loading = false;
+  errorMessage = '';
+
   showModal = false;
   showDeleteConfirm = false;
+  saving = false;
   isEditing = false;
   selectedUser: any = {};
   userToDelete: any = null;
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private usuarioService: UsuarioService
+  ) {}
 
   ngOnInit() {
     this.loadUsuarios();
   }
 
   loadUsuarios() {
-    this.usuarios = [
-      {
-        id: 1,
-        nombre: 'Administrador',
-        email: 'admin@agencia.com',
-        rol: 'ADMIN',
-        estado: 'ACTIVO',
-        tipoPago: 'FIJO',
-        salarioFijo: 5000
+    this.loading = true;
+    this.errorMessage = '';
+    this.usuarioService.getAll().subscribe({
+      next: (data) => {
+        this.usuarios = data;
+        this.calculateStats();
+        this.loading = false;
       },
-      {
-        id: 2,
-        nombre: 'Juan Pérez',
-        email: 'juan@agencia.com',
-        rol: 'MANAGER',
-        estado: 'ACTIVO',
-        tipoPago: 'FIJO',
-        salarioFijo: 3000
-      },
-      {
-        id: 3,
-        nombre: 'María García',
-        email: 'maria@agencia.com',
-        rol: 'EMPLEADO',
-        estado: 'ACTIVO',
-        tipoPago: 'POR_TAREA',
-        salarioFijo: null
-      },
-      {
-        id: 4,
-        nombre: 'Carlos López',
-        email: 'carlos@agencia.com',
-        rol: 'EMPLEADO',
-        estado: 'ACTIVO',
-        tipoPago: 'POR_TAREA',
-        salarioFijo: null
+      error: (err) => {
+        console.error('Error loading usuarios:', err);
+        this.errorMessage = 'No se pudieron cargar los usuarios. Verifica la conexión con el servidor.';
+        this.loading = false;
       }
-    ];
-    this.calculateStats();
+    });
   }
 
   calculateStats() {
@@ -93,6 +77,7 @@ export class UsuariosComponent implements OnInit {
     this.selectedUser = {
       nombre: '',
       email: '',
+      password: '',
       rol: 'EMPLEADO',
       estado: 'ACTIVO',
       tipoPago: 'POR_TAREA',
@@ -104,22 +89,52 @@ export class UsuariosComponent implements OnInit {
   editUser(user: any) {
     this.isEditing = true;
     this.selectedUser = { ...user };
+    this.selectedUser.password = '';
     this.showModal = true;
   }
 
   saveUser() {
-    if (this.isEditing) {
-      const index = this.usuarios.findIndex(u => u.id === this.selectedUser.id);
-      if (index !== -1) {
-        this.usuarios[index] = { ...this.selectedUser };
-      }
-    } else {
-      this.selectedUser.id = this.usuarios.length + 1;
-      this.usuarios.push({ ...this.selectedUser });
+    if (!this.selectedUser.nombre || !this.selectedUser.email) {
+      return;
     }
-    this.calculateStats();
-    this.showModal = false;
-    this.selectedUser = {};
+    if (!this.isEditing && !this.selectedUser.password) {
+      this.errorMessage = 'La contraseña es obligatoria para nuevos usuarios.';
+      return;
+    }
+    this.saving = true;
+    const payload = { ...this.selectedUser };
+    if (this.isEditing && !payload.password) {
+      delete payload.password;
+    }
+    if (this.isEditing) {
+      this.usuarioService.update(this.selectedUser.id, payload).subscribe({
+        next: () => {
+          this.saving = false;
+          this.showModal = false;
+          this.selectedUser = {};
+          this.loadUsuarios();
+        },
+        error: (err) => {
+          console.error('Error updating user:', err);
+          this.errorMessage = 'No se pudo actualizar el usuario.';
+          this.saving = false;
+        }
+      });
+    } else {
+      this.usuarioService.create(payload).subscribe({
+        next: () => {
+          this.saving = false;
+          this.showModal = false;
+          this.selectedUser = {};
+          this.loadUsuarios();
+        },
+        error: (err) => {
+          console.error('Error creating user:', err);
+          this.errorMessage = 'No se pudo crear el usuario.';
+          this.saving = false;
+        }
+      });
+    }
   }
 
   confirmDelete(user: any) {
@@ -128,17 +143,30 @@ export class UsuariosComponent implements OnInit {
   }
 
   deleteUser() {
-    if (this.userToDelete) {
-      this.usuarios = this.usuarios.filter(u => u.id !== this.userToDelete.id);
-      this.calculateStats();
-      this.showDeleteConfirm = false;
-      this.userToDelete = null;
+    if (this.userToDelete?.id) {
+      this.usuarioService.delete(this.userToDelete.id).subscribe({
+        next: () => {
+          this.loadUsuarios();
+          this.showDeleteConfirm = false;
+          this.userToDelete = null;
+        },
+        error: (err) => {
+          console.error('Error deleting user:', err);
+          this.errorMessage = 'No se pudo eliminar el usuario.';
+        }
+      });
     }
   }
 
   toggleUserStatus(user: any) {
-    user.estado = user.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
-    this.calculateStats();
+    const nuevoEstado = user.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    this.usuarioService.update(user.id, { ...user, estado: nuevoEstado }).subscribe({
+      next: () => this.loadUsuarios(),
+      error: (err) => {
+        console.error('Error toggling user status:', err);
+        this.errorMessage = 'No se pudo cambiar el estado del usuario.';
+      }
+    });
   }
 
   closeModal() {

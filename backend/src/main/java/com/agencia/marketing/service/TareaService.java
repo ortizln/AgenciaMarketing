@@ -22,6 +22,9 @@ public class TareaService {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private AuditoriaService auditoriaService;
+
     public List<TareaDTO> getAllTareas() {
         return tareaRepository.findAll().stream()
                 .map(this::convertToDTO)
@@ -38,6 +41,7 @@ public class TareaService {
     public TareaDTO createTarea(TareaDTO tareaDTO) {
         Tarea tarea = convertToEntity(tareaDTO);
         tarea = tareaRepository.save(tarea);
+        auditoriaService.registrar("CREAR", "TAREA", tarea.getId(), "Tarea: " + tarea.getNombre());
         return convertToDTO(tarea);
     }
 
@@ -53,6 +57,7 @@ public class TareaService {
         tarea.setProyecto(proyectoService.getProyectoEntityById(tareaDTO.getProyectoId()));
         tarea.setAsignadoA(usuarioService.getUsuarioEntityById(tareaDTO.getAsignadoAId()));
         tarea = tareaRepository.save(tarea);
+        auditoriaService.registrar("ACTUALIZAR", "TAREA", id, "Tarea: " + tarea.getNombre());
         return convertToDTO(tarea);
     }
 
@@ -61,6 +66,7 @@ public class TareaService {
         Tarea tarea = tareaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Tarea no encontrada"));
         tareaRepository.delete(tarea);
+        auditoriaService.registrar("ELIMINAR", "TAREA", id, "Tarea: " + tarea.getNombre());
     }
 
     public List<TareaDTO> getTareasByProyecto(Long proyectoId) {

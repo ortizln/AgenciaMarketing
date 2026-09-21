@@ -1,15 +1,38 @@
 package com.agencia.marketing.dto;
 
 import com.agencia.marketing.entity.Usuario;
+import com.agencia.marketing.validation.OnCreate;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 public class UsuarioDTO {
     private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(max = 100, message = "El nombre no puede superar 100 caracteres")
     private String nombre;
+
+    @NotBlank(message = "El email es obligatorio")
+    @Email(message = "Email no válido")
+    @Size(max = 100, message = "El email no puede superar 100 caracteres")
     private String email;
+
+    @NotBlank(message = "La contraseña es obligatoria", groups = OnCreate.class)
+    @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
     private String password;
+
+    @NotNull(message = "El rol es obligatorio")
     private Usuario.Rol rol;
+
+    @NotNull(message = "El tipo de pago es obligatorio")
     private Usuario.TipoPago tipoPago;
+
+    @PositiveOrZero(message = "El salario no puede ser negativo")
     private Double salarioFijo;
+
     private Usuario.Estado estado;
 
     public UsuarioDTO() {}

@@ -11,4 +11,9 @@ export interface Proyecto {
   clienteNombre?: string;
   managerId: number;
   managerNombre?: string;
+  plantillaId?: number;
+  numServicios?: number;
+  totalAcordado?: number;
+  totalCosto?: number;
+  totalHoras?: number;
 }

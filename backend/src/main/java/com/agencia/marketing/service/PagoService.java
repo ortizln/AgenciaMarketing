@@ -38,6 +38,9 @@ public class PagoService {
     @Autowired
     private ProyectoRepository proyectoRepository;
 
+    @Autowired
+    private AuditoriaService auditoriaService;
+
     // ===== COBROS A CLIENTES =====
     @Transactional
     public PagoDTO crearCobroACliente(PagoDTO dto) {
@@ -62,6 +65,7 @@ public class PagoService {
         }
 
         pago = pagoRepository.save(pago);
+        auditoriaService.registrar("CREAR", "PAGO", pago.getId(), "Cobro a cliente: " + dto.getMontoTotal());
         return convertToDTO(pago);
     }
 
@@ -92,6 +96,7 @@ public class PagoService {
         }
 
         pago = pagoRepository.save(pago);
+        auditoriaService.registrar("CREAR", "PAGO", pago.getId(), "Pago a empleado: " + dto.getMontoTotal());
         return convertToDTO(pago);
     }
 
@@ -114,6 +119,7 @@ public class PagoService {
         }
 
         pago = pagoRepository.save(pago);
+        auditoriaService.registrar("CREAR", "PAGO", pago.getId(), "Anticipo a empleado: " + dto.getMontoTotal());
         return convertToDTO(pago);
     }
 
@@ -146,6 +152,7 @@ public class PagoService {
         }
 
         pago = pagoRepository.save(pago);
+        auditoriaService.registrar("ABONO", "PAGO", pago.getId(), "Abono: " + abonoDTO.getMonto());
         return convertToDTO(pago);
     }
 
@@ -210,6 +217,7 @@ public class PagoService {
                 .orElseThrow(() -> new RuntimeException("Pago no encontrado"));
         abonoRepository.deleteByPagoId(id);
         pagoRepository.delete(pago);
+        auditoriaService.registrar("ELIMINAR", "PAGO", id, "Pago eliminado");
     }
 
     // ===== CONVERTIR DTO <-> ENTITY =====
@@ -218,7 +226,7 @@ public class PagoService {
                 pago.getId(),
                 pago.getTipoMovimiento() != null ? pago.getTipoMovimiento().name() : null,
                 pago.getCliente() != null ? pago.getCliente().getId() : null,
-                pago.getCliente() != null ? pago.getCliente().getNombre() : null,
+                pago.getCliente() != null ? pago.getCliente().getNombreEmpresa() : null,
                 pago.getEmpleado() != null ? pago.getEmpleado().getId() : null,
                 pago.getEmpleado() != null ? pago.getEmpleado().getNombre() : null,
                 pago.getProyecto() != null ? pago.getProyecto().getId() : null,

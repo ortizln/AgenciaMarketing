@@ -1,7 +1,15 @@
 package com.agencia.marketing.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
 public class AuthRequest {
+
+    @NotBlank(message = "El email es obligatorio")
+    @Email(message = "Email no válido")
     private String email;
+
+    @NotBlank(message = "La contraseña es obligatoria")
     private String password;
 
     public AuthRequest() {}

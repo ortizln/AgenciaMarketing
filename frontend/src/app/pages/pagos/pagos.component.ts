@@ -4,6 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { PagoService } from '../../services/pago.service';
 import { AuthService } from '../../services/auth.service';
+import { UsuarioService } from '../../services/usuario.service';
+import { ClienteService } from '../../services/cliente.service';
+import { ProyectoService } from '../../services/proyecto.service';
 import { Pago, Abono } from '../../models/pago.model';
 import { Usuario } from '../../models/usuario.model';
 import { Proyecto } from '../../models/proyecto.model';
@@ -22,6 +25,9 @@ export class PagosComponent implements OnInit {
   empleados: Usuario[] = [];
   clientes: Cliente[] = [];
   proyectos: Proyecto[] = [];
+
+  loading = false;
+  errorMessage = '';
 
   filterTipo = '';
   filterEmpleado = '';
@@ -53,43 +59,63 @@ export class PagosComponent implements OnInit {
 
   constructor(
     private pagoService: PagoService,
-    private authService: AuthService
+    private authService: AuthService,
+    private usuarioService: UsuarioService,
+    private clienteService: ClienteService,
+    private proyectoService: ProyectoService
   ) {}
 
   ngOnInit() {
-    this.loadPagos();
     if (this.isAdminOrManager()) {
       this.loadEmpleados();
       this.loadClientes();
       this.loadProyectos();
     }
+    this.loadPagos();
   }
 
   loadPagos() {
+    this.loading = true;
+    this.errorMessage = '';
     this.pagoService.getAll().subscribe({
       next: (data) => {
         this.pagos = data;
         if (this.isEmployee()) {
           const currentUser = this.authService.getCurrentUser();
-          this.pagos = this.pagos.filter(p => p.empleadoId === currentUser?.id);
+          const currentEmpleado = this.empleados.find(e => e.nombre === currentUser?.nombre);
+          this.pagos = this.pagos.filter(p => p.empleadoId === currentEmpleado?.id);
         }
         this.filteredPagos = [...this.pagos];
         this.calculateTotals();
+        this.loading = false;
       },
-      error: (err) => console.error('Error loading pagos:', err)
+      error: (err) => {
+        console.error('Error loading pagos:', err);
+        this.errorMessage = 'No se pudieron cargar los pagos. Verifica la conexión con el servidor.';
+        this.loading = false;
+      }
     });
   }
 
   loadEmpleados() {
-    // Load from usuario service
+    this.usuarioService.getAll().subscribe({
+      next: (data) => this.empleados = data,
+      error: (err) => console.error('Error loading empleados:', err)
+    });
   }
 
   loadClientes() {
-    // Load from cliente service
+    this.clienteService.getAll().subscribe({
+      next: (data) => this.clientes = data,
+      error: (err) => console.error('Error loading clientes:', err)
+    });
   }
 
   loadProyectos() {
-    // Load from proyecto service
+    this.proyectoService.getAll().subscribe({
+      next: (data) => this.proyectos = data,
+      error: (err) => console.error('Error loading proyectos:', err)
+    });
   }
 
   calculateTotals() {
@@ -107,8 +133,9 @@ export class PagosComponent implements OnInit {
 
     if (this.isEmployee()) {
       const currentUser = this.authService.getCurrentUser();
+      const currentEmpleado = this.empleados.find(e => e.nombre === currentUser?.nombre);
       this.miAcumulado = this.pagos
-        .filter(p => p.empleadoId === currentUser?.id)
+        .filter(p => p.empleadoId === currentEmpleado?.id)
         .reduce((sum, p) => sum + (p.montoPagado || 0), 0);
     }
   }

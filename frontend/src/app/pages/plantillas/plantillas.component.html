@@ -1,0 +1,227 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Plantillas</h1>
+      <p class="text-muted mb-0">Plantillas de proyectos con tareas automáticas</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <button class="btn btn-primary-custom" (click)="openNewModal()">
+        <i class="bi bi-plus-lg"></i> Nueva Plantilla
+      </button>
+    }
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6 col-12">
+      <div class="card-custom p-3">
+        <h3 class="text-primary">{{ totalPlantillas }}</h3>
+        <small class="text-muted">Total</small>
+      </div>
+    </div>
+    <div class="col-md-6 col-12">
+      <div class="card-custom p-3">
+        <h3 class="text-success">{{ activasPlantillas }}</h3>
+        <small class="text-muted">Activas</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando plantillas...</p>
+    </div>
+  }
+
+  <!-- Plantillas Table -->
+  @if (!loading) {
+    <div class="card-custom">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Descripción</th>
+                <th>Tareas</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (plantilla of plantillas; track plantilla.id) {
+                <tr class="fade-in">
+                  <td>
+                    <strong>{{ plantilla.nombre }}</strong>
+                  </td>
+                  <td>
+                    <small class="text-muted">{{ plantilla.descripcion }}</small>
+                  </td>
+                  <td>
+                    <span class="badge-custom badge-info">{{ plantilla.tareas?.length ?? 0 }}</span> tareas
+                  </td>
+                  <td>
+                    <span class="badge-custom" [class]="plantilla.activo ? 'badge-success' : 'badge-danger'">
+                      {{ plantilla.activo ? 'ACTIVA' : 'INACTIVA' }}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="editPlantilla(plantilla)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (isAdminOrManager()) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="confirmToggle(plantilla)">
+                        <i class="bi" [class]="plantilla.activo ? 'bi-pause-circle' : 'bi-play-circle'"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">No hay plantillas registradas</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Plantilla -->
+  @if (showModal) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ isEditing ? 'Editar' : 'Nueva' }} Plantilla</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label>Nombre</label>
+            <input type="text" class="form-control" [(ngModel)]="selected.nombre" placeholder="Nombre de la plantilla" required>
+          </div>
+          <div class="form-group mb-3">
+            <label>Descripción</label>
+            <textarea class="form-control" [(ngModel)]="selected.descripcion" rows="2" placeholder="Descripción"></textarea>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="mb-0"><strong>Tareas de la plantilla</strong></label>
+            <button class="btn btn-sm btn-outline-custom" (click)="addTarea()">
+              <i class="bi bi-plus-lg"></i> Agregar tarea
+            </button>
+          </div>
+
+          <!-- Tarea Editor -->
+          @if (selected.tareas?.length) {
+            <div class="plantilla-tareas-editor">
+              <ul class="list-group mb-3">
+                @for (tarea of selected.tareas; track tarea; let i = $index) {
+                  <li class="list-group-item d-flex justify-content-between align-items-center"
+                      [class.active]="selectedIndex === i" (click)="selectTarea(i)">
+                    <span>
+                      <i class="bi bi-list-task me-2"></i>
+                      {{ tarea.nombre || '(Sin nombre)' }}
+                    </span>
+                    <button class="btn btn-sm btn-outline-danger" (click)="removeTarea(i); $event.stopPropagation()">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </li>
+                }
+              </ul>
+
+              <div class="card-custom p-3">
+                <div class="row g-3">
+                  <div class="col-md-12">
+                    <div class="form-group">
+                      <label>Nombre de la tarea</label>
+                      <input type="text" class="form-control" [(ngModel)]="selected.tareas[selectedIndex].nombre" placeholder="Ej: Briefing inicial">
+                    </div>
+                  </div>
+                  <div class="col-md-12">
+                    <div class="form-group">
+                      <label>Descripción</label>
+                      <input type="text" class="form-control" [(ngModel)]="selected.tareas[selectedIndex].descripcion" placeholder="Detalle">
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="form-group">
+                      <label>Duración (días)</label>
+                      <input type="number" class="form-control" [(ngModel)]="selected.tareas[selectedIndex].diasDuracion" min="0">
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="form-group">
+                      <label>Valor económico</label>
+                      <input type="number" class="form-control" [(ngModel)]="selected.tareas[selectedIndex].valorEconomico" min="0" step="0.01">
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="form-group">
+                      <label>Orden</label>
+                      <input type="number" class="form-control" [(ngModel)]="selected.tareas[selectedIndex].orden" min="0">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <p class="text-muted">La plantilla no tiene tareas. Agrega una para poder generar tareas automáticas.</p>
+          }
+
+          <div class="form-group mt-3">
+            <label>Estado</label>
+            <select class="form-control" [(ngModel)]="selected.activo">
+              <option [ngValue]="true">Activa</option>
+              <option [ngValue]="false">Inactiva</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-primary-custom" (click)="save()" [disabled]="saving || !selected.nombre">
+            @if (saving) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Toggle -->
+  @if (showDeleteConfirm) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Confirmar</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          @if (plantillaToToggle?.activo) {
+            <p>¿Estás seguro de desactivar la plantilla <strong>{{ plantillaToToggle?.nombre }}</strong>?</p>
+          } @else {
+            <p>¿Estás seguro de reactivar la plantilla <strong>{{ plantillaToToggle?.nombre }}</strong>?</p>
+          }
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-danger" (click)="toggle()">
+            {{ plantillaToToggle?.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

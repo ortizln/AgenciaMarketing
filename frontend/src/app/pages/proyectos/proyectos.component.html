@@ -89,6 +89,9 @@
                 <td>{{ project.fechaFin | date:'shortDate' }}</td>
                 @if (isAdminOrManager()) {
                   <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="openServiciosModal(project)" title="Asignar servicios">
+                      <i class="bi bi-cart-plus"></i>
+                    </button>
                     <button class="btn btn-sm btn-outline-custom me-1" (click)="editProject(project)">
                       <i class="bi bi-pencil"></i>
                     </button>
@@ -107,6 +110,121 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Servicios del Proyecto -->
+@if (showServiciosModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Servicios — {{ selectedProyecto?.nombre }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="card-custom p-3 mb-4">
+          <div class="row g-3 text-center">
+            <div class="col-3">
+              <small class="text-muted">Servicios</small>
+              <h4 class="text-primary mb-0">{{ proyectoServicios.length }}</h4>
+            </div>
+            <div class="col-3">
+              <small class="text-muted">Acordado</small>
+              <h4 class="text-success mb-0">{{ formatear(margen()) }}</h4>
+            </div>
+            <div class="col-3">
+              <small class="text-muted">Costo</small>
+              <h4 class="text-danger mb-0">{{ formatear(costo()) }}</h4>
+            </div>
+            <div class="col-3">
+              <small class="text-muted">Rentabilidad</small>
+              <h4 class="mb-0" [class]="rentabilidadAbsoluta() >= 0 ? 'text-success' : 'text-danger'">
+                {{ formatear(rentabilidadAbsoluta()) }} ({{ rentabilidadPct() }}%)
+              </h4>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive mb-4">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Servicio</th>
+                <th>Acordado</th>
+                <th>Costo</th>
+                <th>Horas</th>
+                <th>Margen</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of proyectoServicios; track item.id) {
+                <tr>
+                  <td>
+                    <strong>{{ getServicioNombre(item.servicioId) }}</strong>
+                    @if (item.observaciones) {
+                      <small class="d-block text-muted">{{ item.observaciones }}</small>
+                    }
+                  </td>
+                  <td>{{ formatear(item.precioAcordado) }}</td>
+                  <td>{{ formatear(item.costoEstimado) }}</td>
+                  <td>{{ item.horasEstimadas }}h</td>
+                  <td [class]="margenServicio(item) >= 0 ? 'text-success' : 'text-danger'">
+                    {{ formatear(margenServicio(item)) }}
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-danger" (click)="quitarServicio(item)">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">Sin servicios asignados</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card-custom p-3">
+          <h6 class="mb-3">Asignar servicio</h6>
+          <div class="row g-2">
+            <div class="col-md-3">
+              <select class="form-select form-select-sm" [(ngModel)]="newServicioAsignacion.servicioId" (change)="onServicioSelect()">
+                <option [ngValue]="null">Seleccionar servicio...</option>
+                @for (s of servicios; track s.id) {
+                  <option [ngValue]="s.id">{{ s.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="number" class="form-control form-control-sm" placeholder="Acordado" [(ngModel)]="newServicioAsignacion.precioAcordado">
+            </div>
+            <div class="col-md-2">
+              <input type="number" class="form-control form-control-sm" placeholder="Costo" [(ngModel)]="newServicioAsignacion.costoEstimado">
+            </div>
+            <div class="col-md-1">
+              <input type="number" class="form-control form-control-sm" placeholder="Horas" [(ngModel)]="newServicioAsignacion.horasEstimadas">
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control form-control-sm" placeholder="Observaciones" [(ngModel)]="newServicioAsignacion.observaciones">
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-sm btn-primary-custom w-100" (click)="asignarServicio()" [disabled]="savingServicio || !newServicioAsignacion.servicioId">
+                @if (savingServicio) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Asignar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Modal Confirmar Eliminar -->
 @if (showDeleteConfirm) {
@@ -150,7 +268,7 @@
             <select class="form-select" [(ngModel)]="newProject.clienteId">
               <option value="">Seleccionar...</option>
               @for (c of clientes; track c.id) {
-                <option [value]="c.id">{{ c.nombre }}</option>
+                <option [value]="c.id">{{ c.nombreEmpresa }}</option>
               }
             </select>
           </div>
@@ -178,6 +296,20 @@
             <input type="date" class="form-control" [(ngModel)]="newProject.fechaFin">
           </div>
         </div>
+        @if (!editingProject) {
+          <div class="row g-3 mt-1">
+            <div class="col-md-12">
+              <label class="form-label">Plantilla de tareas</label>
+              <select class="form-select" [(ngModel)]="newProject.plantillaId">
+                <option [value]="null">Sin plantilla</option>
+                @for (p of plantillas; track p.id) {
+                  <option [value]="p.id">{{ p.nombre }} ({{ p.tareas?.length }} tareas)</option>
+                }
+              </select>
+              <small class="text-muted">Al crear el proyecto se generarán las tareas de la plantilla.</small>
+            </div>
+          </div>
+        }
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>

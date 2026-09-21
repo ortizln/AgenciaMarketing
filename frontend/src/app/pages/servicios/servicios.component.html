@@ -1,0 +1,205 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Servicios</h1>
+      <p class="text-muted mb-0">Catálogo de servicios ofrecidos</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <button class="btn btn-primary-custom" (click)="openNewServicioModal()">
+        <i class="bi bi-plus-lg"></i> Nuevo Servicio
+      </button>
+    }
+  </div>
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6 col-12">
+      <div class="card-custom p-3">
+        <h3 class="text-primary">{{ totalServicios }}</h3>
+        <small class="text-muted">Total</small>
+      </div>
+    </div>
+    <div class="col-md-6 col-12">
+      <div class="card-custom p-3">
+        <h3 class="text-success">{{ activosServicios }}</h3>
+        <small class="text-muted">Activos</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="card-custom mb-4">
+    <div class="card-body">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-8">
+          <input type="text" class="form-control" [(ngModel)]="searchTerm" placeholder="Buscar por nombre o descripción...">
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <button class="btn btn-primary-custom w-100" (click)="loadServicios()">
+            <i class="bi bi-search"></i> Buscar
+          </button>
+          @if (searchTerm) {
+            <button class="btn btn-outline-secondary" (click)="searchTerm = ''; loadServicios()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando servicios...</p>
+    </div>
+  }
+
+  <!-- Servicios Table -->
+  @if (!loading) {
+    <div class="card-custom">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Descripción</th>
+                <th>Precio Base</th>
+                <th>Costo Est.</th>
+                <th>Horas</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (servicio of servicios; track servicio.id) {
+                <tr class="fade-in">
+                  <td>
+                    <strong>{{ servicio.nombre }}</strong>
+                  </td>
+                  <td>
+                    <small class="text-muted">{{ servicio.descripcion }}</small>
+                  </td>
+                  <td>{{ servicio.precioBase | currency:'USD':'symbol':'1.2-2' }}</td>
+                  <td>{{ servicio.costoEstimado | currency:'USD':'symbol':'1.2-2' }}</td>
+                  <td>{{ servicio.horasEstimadas }} h</td>
+                  <td>
+                    <span class="badge-custom" [class]="servicio.activo ? 'badge-success' : 'badge-danger'">
+                      {{ servicio.activo ? 'ACTIVO' : 'INACTIVO' }}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="editServicio(servicio)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (isAdminOrManager()) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="confirmToggle(servicio)">
+                        <i class="bi" [class]="servicio.activo ? 'bi-pause-circle' : 'bi-play-circle'"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">No hay servicios registrados</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Servicio -->
+  @if (showModal) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ isEditing ? 'Editar' : 'Nuevo' }} Servicio</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label>Nombre</label>
+            <input type="text" class="form-control" [(ngModel)]="selectedServicio.nombre" placeholder="Nombre del servicio" required>
+          </div>
+          <div class="form-group mb-3">
+            <label>Descripción</label>
+            <textarea class="form-control" [(ngModel)]="selectedServicio.descripcion" rows="2" placeholder="Descripción"></textarea>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="form-group mb-3">
+                <label>Precio Base</label>
+                <input type="number" class="form-control" [(ngModel)]="selectedServicio.precioBase" min="0" step="0.01">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-group mb-3">
+                <label>Costo Estimado</label>
+                <input type="number" class="form-control" [(ngModel)]="selectedServicio.costoEstimado" min="0" step="0.01">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-group mb-3">
+                <label>Horas Estimadas</label>
+                <input type="number" class="form-control" [(ngModel)]="selectedServicio.horasEstimadas" min="0" step="0.5">
+              </div>
+            </div>
+          </div>
+          <div class="form-group mb-3">
+            <label>Estado</label>
+            <select class="form-control" [(ngModel)]="selectedServicio.activo">
+              <option [ngValue]="true">Activo</option>
+              <option [ngValue]="false">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-primary-custom" (click)="saveServicio()" [disabled]="saving || !selectedServicio.nombre">
+            @if (saving) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Confirmar Toggle -->
+  @if (showDeleteConfirm) {
+    <div class="modal-overlay" (click)="closeModal()">
+      <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Confirmar</h3>
+          <button class="btn-close" (click)="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          @if (servicioToToggle?.activo) {
+            <p>¿Estás seguro de desactivar el servicio <strong>{{ servicioToToggle?.nombre }}</strong>?</p>
+          } @else {
+            <p>¿Estás seguro de reactivar el servicio <strong>{{ servicioToToggle?.nombre }}</strong>?</p>
+          }
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+          <button class="btn btn-danger" (click)="toggleServicio()">
+            {{ servicioToToggle?.activo ? 'Desactivar' : 'Activar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

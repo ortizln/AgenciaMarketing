@@ -37,8 +37,24 @@
     </div>
   </div>
 
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando usuarios...</p>
+    </div>
+  }
+
   <!-- Users Table -->
-  <div class="card-custom">
+  @if (!loading) {
+    <div class="card-custom">
     <div class="card-body p-0">
       <div class="table-responsive">
         <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
@@ -86,9 +102,6 @@
                   <button class="btn btn-sm btn-outline-custom me-1" (click)="editUser(user)">
                     <i class="bi bi-pencil"></i>
                   </button>
-                  <button class="btn btn-sm btn-outline-danger me-1" (click)="confirmDelete(user)">
-                    <i class="bi bi-trash"></i>
-                  </button>
                   <button class="btn btn-sm" [class]="user.estado === 'ACTIVO' ? 'btn-outline-warning' : 'btn-outline-success'" (click)="toggleUserStatus(user)">
                     @if (user.estado === 'ACTIVO') {
                       <i class="bi bi-lock"></i> Desactivar
@@ -98,12 +111,17 @@
                   </button>
                 </td>
               </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center text-muted py-4">No hay usuarios registrados</td>
+              </tr>
             }
           </tbody>
         </table>
       </div>
     </div>
   </div>
+  }
 
   <!-- Modal Nuevo/Editar Usuario -->
   @if (showModal) {
@@ -121,6 +139,10 @@
           <div class="form-group mb-3">
             <label>Email</label>
             <input type="email" class="form-control" [(ngModel)]="selectedUser.email" placeholder="Email">
+          </div>
+          <div class="form-group mb-3">
+            <label>Contraseña</label>
+            <input type="password" class="form-control" [(ngModel)]="selectedUser.password" [placeholder]="isEditing ? 'Dejar vacío para no cambiar' : 'Contraseña'">
           </div>
           <div class="form-group mb-3">
             <label>Rol</label>
@@ -153,7 +175,12 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
-          <button class="btn btn-primary-custom" (click)="saveUser()">Guardar</button>
+          <button class="btn btn-primary-custom" (click)="saveUser()" [disabled]="saving || !selectedUser.nombre || !selectedUser.email">
+            @if (saving) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Guardar
+          </button>
         </div>
       </div>
     </div>

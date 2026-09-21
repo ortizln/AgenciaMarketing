@@ -1,11 +1,18 @@
 package com.agencia.marketing.dto;
 
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+
 import java.time.LocalDate;
 
 public class AbonoDTO {
     private Long id;
     private Long pagoId;
+
+    @NotNull(message = "El monto es obligatorio")
+    @DecimalMin(value = "0.0", inclusive = false, message = "El monto debe ser mayor que 0")
     private Double monto;
+
     private LocalDate fecha;
     private String notas;
     private String metodoPago; // EFECTIVO, TRANSFERENCIA, TARJETA_CREDITO, TARJETA_DEBITO, CHEQUE

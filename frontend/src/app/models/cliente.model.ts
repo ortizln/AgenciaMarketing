@@ -1,9 +1,9 @@
 export interface Cliente {
   id?: number;
-  nombre: string;
-  email: string;
-  telefono?: string;
-  empresa: string;
+  nombreEmpresa: string;
+  contactoNombre?: string;
+  contactoEmail?: string;
+  contactoTelefono?: string;
   direccion?: string;
-  notas?: string;
+  estado: 'ACTIVO' | 'INACTIVO';
 }

@@ -2,6 +2,7 @@ package com.agencia.marketing.controller;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,7 +37,7 @@ public class PagoController {
 
     // ===== COBROS A CLIENTES =====
     @PostMapping("/cobro-cliente")
-    public ResponseEntity<PagoDTO> crearCobroACliente(@RequestBody PagoDTO dto) {
+    public ResponseEntity<PagoDTO> crearCobroACliente(@Valid @RequestBody PagoDTO dto) {
         return ResponseEntity.ok(pagoService.crearCobroACliente(dto));
     }
 
@@ -47,7 +48,7 @@ public class PagoController {
 
     // ===== PAGOS A EMPLEADOS =====
     @PostMapping("/pago-empleado")
-    public ResponseEntity<PagoDTO> crearPagoAEmpleado(@RequestBody PagoDTO dto) {
+    public ResponseEntity<PagoDTO> crearPagoAEmpleado(@Valid @RequestBody PagoDTO dto) {
         return ResponseEntity.ok(pagoService.crearPagoAEmpleado(dto));
     }
 
@@ -63,7 +64,7 @@ public class PagoController {
 
     // ===== ANTICIPOS =====
     @PostMapping("/anticipo-empleado")
-    public ResponseEntity<PagoDTO> crearAnticipoAEmpleado(@RequestBody PagoDTO dto) {
+    public ResponseEntity<PagoDTO> crearAnticipoAEmpleado(@Valid @RequestBody PagoDTO dto) {
         return ResponseEntity.ok(pagoService.crearAnticipoAEmpleado(dto));
     }
 
@@ -74,7 +75,7 @@ public class PagoController {
 
     // ===== ABONOS =====
     @PostMapping("/{pagoId}/abonos")
-    public ResponseEntity<PagoDTO> registrarAbono(@PathVariable Long pagoId, @RequestBody AbonoDTO abonoDTO) {
+    public ResponseEntity<PagoDTO> registrarAbono(@PathVariable Long pagoId, @Valid @RequestBody AbonoDTO abonoDTO) {
         return ResponseEntity.ok(pagoService.registrarAbono(pagoId, abonoDTO));
     }
 
