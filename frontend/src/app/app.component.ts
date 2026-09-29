@@ -1,13 +1,17 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, RouterModule, NavigationEnd } from '@angular/router';
 import { AuthService } from './services/auth.service';
+import { NotificacionService } from './services/notificacion.service';
 import { GlobalToastComponent } from './shared/global-toast.component';
+import { Notificacion } from './models/notificacion.model';
 import { filter } from 'rxjs/operators';
+import { Subscription, interval } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterModule, GlobalToastComponent],
+  imports: [RouterOutlet, RouterModule, GlobalToastComponent, CommonModule],
   template: `
     <app-global-toast></app-global-toast>
     @if (isLoginPage) {
@@ -35,14 +39,25 @@ import { filter } from 'rxjs/operators';
               @if (!isCollapsed) {
                 <div class="nav-section-title">PRINCIPAL</div>
               }
-              <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
-                <i class="bi bi-speedometer2"></i>
-                @if (!isCollapsed) {
-                  <span>Dashboard</span>
-                }
-              </a>
+              @if (!isCliente()) {
+                <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+                  <i class="bi bi-speedometer2"></i>
+                  @if (!isCollapsed) {
+                    <span>Dashboard</span>
+                  }
+                </a>
+              }
+              @if (isCliente()) {
+                <a routerLink="/portal" routerLinkActive="active" class="nav-item">
+                  <i class="bi bi-person-vcard-fill"></i>
+                  @if (!isCollapsed) {
+                    <span>Portal del Cliente</span>
+                  }
+                </a>
+              }
             </div>
 
+            @if (!isCliente()) {
             <div class="nav-section">
               @if (!isCollapsed) {
                 <div class="nav-section-title">GESTIÓN</div>
@@ -77,8 +92,22 @@ import { filter } from 'rxjs/operators';
                   <span>Tareas</span>
                 }
               </a>
+              <a routerLink="/comercial" routerLinkActive="active" class="nav-item">
+                <i class="bi bi-briefcase"></i>
+                @if (!isCollapsed) {
+                  <span>Comercial</span>
+                }
+              </a>
+              <a routerLink="/calendario" routerLinkActive="active" class="nav-item">
+                <i class="bi bi-calendar-week"></i>
+                @if (!isCollapsed) {
+                  <span>Calendario</span>
+                }
+              </a>
             </div>
+            }
 
+            @if (!isCliente()) {
             <div class="nav-section">
               @if (!isCollapsed) {
                 <div class="nav-section-title">ADMINISTRACIÓN</div>
@@ -106,20 +135,21 @@ import { filter } from 'rxjs/operators';
                 }
               </a>
             </div>
+            }
           </nav>
 
           <!-- Sidebar Footer -->
-          @if (!isCollapsed) {
-            <div class="sidebar-footer">
-              <div class="user-mini">
-                <i class="bi bi-person-circle"></i>
-                <div>
-                  <small>{{ getUserName() }}</small>
-                  <span class="badge badge-info">{{ getUserRole() }}</span>
+            @if (!isCollapsed) {
+              <div class="sidebar-footer">
+                <div class="user-mini">
+                  <i class="bi bi-person-circle"></i>
+                  <div>
+                    <small>{{ getUserName() }}</small>
+                    <span class="badge badge-info">{{ getUserRole() }}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          }
+            }
         </div>
 
         <!-- Main Content -->
@@ -149,11 +179,23 @@ import { filter } from 'rxjs/operators';
                   <div class="dropdown-menu notifications-menu">
                     <div class="dropdown-header">
                       <strong>Notificaciones</strong>
+                      @if (notifications.length > 0) {
+                        <button class="btn btn-sm btn-link p-0 text-primary align-self-end" (click)="marcarTodasLeidas()">
+                          Marcar todas leídas
+                        </button>
+                      }
                     </div>
-                    @for (n of notifications; track n.message) {
+                    @for (n of notifications; track n.id) {
                       <div class="dropdown-item">
-                        <i class="bi bi-info-circle me-2"></i>
-                        <span>{{ n.message }}</span>
+                        <i class="bi bi-bell-fill me-2"></i>
+                        <div class="flex-grow-1">
+                          <strong class="d-block">{{ n.titulo || 'Notificación' }}</strong>
+                          <span class="d-block">{{ n.mensaje }}</span>
+                          <small class="text-muted">{{ n.fecha | date:'short' }}</small>
+                        </div>
+                        <button class="btn btn-sm btn-link p-0 text-success ms-2" (click)="marcarLeida(n.id!)" title="Marcar leída">
+                          ✓
+                        </button>
                       </div>
                     }
                     @if (notifications.length === 0) {
@@ -714,22 +756,23 @@ import { filter } from 'rxjs/operators';
     }
   `]
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
   isCollapsed = false;
   isMobileOpen = false;
   showNotifications = false;
   showUserMenu = false;
-  notificationCount = 3;
+  notificationCount = 0;
   currentRoute = 'Dashboard';
   isLoginPage = false;
 
-  notifications = [
-    { message: 'Nueva tarea asignada', read: false },
-    { message: 'Pago procesado', read: false },
-    { message: 'Proyecto actualizado', read: false }
-  ];
+  private notifPolling?: Subscription;
+  notifications: Notificacion[] = [];
 
-  constructor(private router: Router, private authService: AuthService) {}
+  constructor(
+    private router: Router,
+    private authService: AuthService,
+    private notificacionService: NotificacionService
+  ) {}
 
   ngOnInit() {
     this.updateCurrentRoute();
@@ -740,6 +783,62 @@ export class AppComponent implements OnInit {
       const navEnd = event as NavigationEnd;
       this.isLoginPage = navEnd.urlAfterRedirects.includes('/login');
       this.updateCurrentRoute();
+    });
+    this.initNotificaciones();
+  }
+
+  initNotificaciones() {
+    this.refreshNotificationCount();
+    this.notifPolling = interval(30000).subscribe(() => this.refreshNotificationCount());
+  }
+
+  refreshNotificationCount() {
+    if (!this.authService.isAuthenticated()) {
+      this.notificationCount = 0;
+      return;
+    }
+    this.notificacionService.countNoLeidas().subscribe({
+      next: (count) => this.notificationCount = count,
+      error: (err) => {
+        console.error('Error loading notification count:', err);
+        this.notificationCount = 0;
+      }
+    });
+  }
+
+  loadNoLeidas() {
+    if (!this.authService.isAuthenticated()) {
+      this.notifications = [];
+      return;
+    }
+    this.notificacionService.noLeidas().subscribe({
+      next: (data) => this.notifications = data,
+      error: (err) => {
+        console.error('Error loading notifications:', err);
+        this.notifications = [];
+      }
+    });
+  }
+
+  marcarTodasLeidas() {
+    if (!this.authService.isAuthenticated()) return;
+    this.notificacionService.marcarTodasLeidas().subscribe({
+      next: () => {
+        this.loadNoLeidas();
+        this.refreshNotificationCount();
+      },
+      error: (err) => console.error('Error marking all as read:', err)
+    });
+  }
+
+  marcarLeida(id: number) {
+    if (!this.authService.isAuthenticated()) return;
+    this.notificacionService.marcarLeida(id).subscribe({
+      next: () => {
+        this.loadNoLeidas();
+        this.refreshNotificationCount();
+      },
+      error: (err) => console.error('Error marking notification as read:', err)
     });
   }
 
@@ -753,10 +852,13 @@ export class AppComponent implements OnInit {
           '/plantillas': 'Plantillas',
           '/tareas': 'Tareas',
       '/pagos': 'Pagos',
-      '/usuarios': 'Usuarios',
-      '/reportes': 'Reportes'
-    };
-    this.currentRoute = routeMap[url] || 'Dashboard';
+       '/usuarios': 'Usuarios',
+       '/reportes': 'Reportes',
+       '/comercial': 'Comercial',
+       '/calendario': 'Calendario',
+      '/portal': 'Portal del Cliente'
+     };
+     this.currentRoute = routeMap[url] || 'Dashboard';
   }
 
   toggleCollapse() {
@@ -772,6 +874,10 @@ export class AppComponent implements OnInit {
     event.stopPropagation();
     this.showNotifications = !this.showNotifications;
     this.showUserMenu = false;
+    if (this.showNotifications) {
+      this.loadNoLeidas();
+      this.refreshNotificationCount();
+    }
   }
 
   toggleUserMenu() {
@@ -796,8 +902,16 @@ export class AppComponent implements OnInit {
     return this.authService.hasRole('ADMIN') || this.authService.hasRole('MANAGER');
   }
 
+  isCliente(): boolean {
+    return this.authService.hasRole('CLIENTE');
+  }
+
   logout() {
     this.authService.logout();
+    this.notifPolling?.unsubscribe();
+    this.notifPolling = undefined;
+    this.notifications = [];
+    this.notificationCount = 0;
     this.router.navigate(['/login']);
   }
 
@@ -815,5 +929,9 @@ export class AppComponent implements OnInit {
       this.showNotifications = false;
       this.showUserMenu = false;
     }
+  }
+
+  ngOnDestroy() {
+    this.notifPolling?.unsubscribe();
   }
 }

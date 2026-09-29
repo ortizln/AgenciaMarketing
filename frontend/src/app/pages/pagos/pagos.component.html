@@ -16,6 +16,23 @@
     }
   </div>
 
+  <!-- Tabs -->
+  <ul class="nav nav-tabs tab-nav mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+      <a class="nav-link" [class.active]="activeTab === 'pagos'" (click)="setTab('pagos')">
+        <i class="bi bi-cash-stack me-1"></i> Pagos y Cobros
+      </a>
+    </li>
+    @if (isAdminOrManager()) {
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" [class.active]="activeTab === 'gastos'" (click)="setTab('gastos')">
+          <i class="bi bi-receipt me-1"></i> Gastos
+        </a>
+      </li>
+    }
+  </ul>
+
+  @if (activeTab === 'pagos') {
   <!-- Summary Cards -->
   <div class="row g-3 mb-4">
     <div class="col-md-3">
@@ -213,7 +230,195 @@
     </div>
   </div>
   }
+  } @else {
+    <div class="row g-3 mb-4">
+      <div class="col-md-12">
+        <div class="card-custom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h5 class="mb-0"><i class="bi bi-receipt me-2 text-primary-custom"></i>Gastos</h5>
+            <p class="text-muted mb-0">Total gastos: <strong>{{ gastoTotal() | currency:'':'' }}</strong></p>
+          </div>
+          <button class="btn btn-primary-custom" (click)="openNewGastoModal()">
+            <i class="bi bi-plus-lg"></i> Registrar Gasto
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-custom mb-4">
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label">Proyecto</label>
+            <select class="form-select" [(ngModel)]="filterGastoProyecto">
+              <option value="">Todos</option>
+              @for (p of proyectos; track p.id) {
+                <option [value]="p.id">{{ p.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Categoría</label>
+            <select class="form-select" [(ngModel)]="filterGastoCategoria">
+              <option value="">Todas</option>
+              @for (c of categoriasGasto; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <button class="btn btn-primary-custom w-100" (click)="applyGastoFilters()">
+              <i class="bi bi-funnel"></i> Filtrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (gastosError) {
+      <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>{{ gastosError }}
+      </div>
+    }
+
+    @if (gastosLoading) {
+      <div class="text-center py-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-muted mt-2 mb-0">Cargando gastos...</p>
+      </div>
+    }
+
+    @if (!gastosLoading) {
+      <div class="card-custom">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th>Monto</th>
+                  <th>Fecha</th>
+                  <th>Proveedor</th>
+                  <th>Proyecto</th>
+                  <th>Forma de Pago</th>
+                  <th>Registrado Por</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of filteredGastos; track g.id) {
+                  <tr class="fade-in">
+                    <td><span class="badge badge-info">{{ g.categoria }}</span></td>
+                    <td><strong>{{ g.monto | currency:'':'' }}</strong></td>
+                    <td>{{ g.fecha }}</td>
+                    <td>{{ g.proveedor || 'N/A' }}</td>
+                    <td>{{ g.proyectoNombre || 'N/A' }}</td>
+                    <td>{{ getFormaPagoLabel(g.formaPago) }}</td>
+                    <td>{{ g.usuarioNombre || 'N/A' }}</td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="openEditGastoModal(g)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="deleteGasto(g)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No hay gastos registrados</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+  }
 </div>
+
+<!-- Modal Nuevo/Editar Gasto -->
+@if (showGastoModal) {
+  <div class="modal-overlay" (click)="closeGastoModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingGasto ? 'Editar Gasto' : 'Registrar Gasto' }}</h3>
+        <button class="btn-close" (click)="closeGastoModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Categoría</label>
+          <select class="form-select" [(ngModel)]="newGasto.categoria">
+            @for (c of categoriasGasto; track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" [(ngModel)]="newGasto.descripcion" rows="2"></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Monto</label>
+          <input type="number" class="form-control" [(ngModel)]="newGasto.monto" placeholder="0.00">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Fecha</label>
+          <input type="date" class="form-control" [(ngModel)]="newGasto.fecha">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Proveedor</label>
+          <input type="text" class="form-control" [(ngModel)]="newGasto.proveedor" placeholder="Nombre del proveedor">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Forma de Pago</label>
+          <select class="form-select" [(ngModel)]="newGasto.formaPago">
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
+            <option value="TARJETA_CREDITO">Tarjeta de Crédito</option>
+            <option value="TARJETA_DEBITO">Tarjeta de Débito</option>
+            <option value="CHEQUE">Cheque</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Proyecto (Opcional)</label>
+          <select class="form-select" [(ngModel)]="newGasto.proyectoId">
+            <option value="">Ninguno</option>
+            @for (p of proyectos; track p.id) {
+              <option [value]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeGastoModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="saveGasto()">
+          <i class="bi bi-check"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Confirmar Eliminar Gasto -->
+@if (gastoToDelete) {
+  <div class="modal-overlay" (click)="cancelDeleteGasto()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar Eliminación</h3>
+        <button class="btn-close" (click)="cancelDeleteGasto()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de eliminar el gasto de <strong>{{ gastoToDelete.proveedor || gastoToDelete.categoria }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="cancelDeleteGasto()">Cancelar</button>
+        <button class="btn btn-danger" (click)="confirmDeleteGasto()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Modal Nuevo/Editar Pago -->
 @if (showModal) {

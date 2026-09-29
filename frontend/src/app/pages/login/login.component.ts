@@ -82,7 +82,12 @@ export class LoginComponent implements OnInit, OnDestroy {
           nombre: response.nombre, 
           rol: response.rol 
         }));
-        this.router.navigate(['/dashboard']);
+        const role = response.rol || this.authService.getUserRole();
+        if (role === 'CLIENTE') {
+          this.router.navigate(['/portal']);
+        } else {
+          this.router.navigate(['/dashboard']);
+        }
       },
       error: (error) => {
         this.isLoading = false;

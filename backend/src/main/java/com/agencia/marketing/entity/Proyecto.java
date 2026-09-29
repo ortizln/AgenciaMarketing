@@ -41,6 +41,10 @@ public class Proyecto {
     @JoinColumn(name = "manager_id", nullable = false)
     private Usuario manager;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organizacion_id")
+    private Organizacion organizacion;
+
     @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
@@ -69,6 +73,8 @@ public class Proyecto {
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
     public Usuario getManager() { return manager; }
     public void setManager(Usuario manager) { this.manager = manager; }
+    public Organizacion getOrganizacion() { return organizacion; }
+    public void setOrganizacion(Organizacion organizacion) { this.organizacion = organizacion; }
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
     public List<Tarea> getTareas() { return tareas; }

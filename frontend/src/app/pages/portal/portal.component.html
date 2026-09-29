@@ -1,0 +1,441 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h1>Portal del Cliente</h1>
+      <p class="text-muted mb-0">
+        @if (resumen?.clienteNombre) {
+           Bienvenido, {{ resumen?.clienteNombre }}
+         } @else {
+          Consulta tus proyectos, entregables, pagos y calendario
+        }
+      </p>
+    </div>
+  </div>
+
+  @if (!isCliente()) {
+    <div class="card-custom p-4 text-center">
+      <div class="portal-callout">
+        <i class="bi bi-person-x-fill"></i>
+        <h4>Portal exclusivo para clientes</h4>
+        <p class="text-muted mb-0">Tu rol actual no tiene acceso a este módulo.</p>
+      </div>
+    </div>
+  } @else if (loading) {
+    <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+  } @else {
+    @if (errorGlobal) {
+      <div class="alert alert-danger">{{ errorGlobal }}</div>
+    }
+
+    <!-- ===== KPIs ===== -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-kanban text-primary"></i></div>
+          <div>
+            <h3 class="mb-0">{{ resumen?.proyectosActivos ?? 0 }} <small class="text-muted">/ {{ resumen?.proyectosTotal ?? 0 }}</small></h3>
+            <small class="text-muted">Proyectos activos</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-check2-square text-warning"></i></div>
+          <div>
+            <h3 class="mb-0">{{ resumen?.tareasPendientes ?? 0 }}</h3>
+            <small class="text-muted">Tareas pendientes</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-file-earmark-check text-primary"></i></div>
+          <div>
+            <h3 class="mb-0">{{ resumen?.entregablesEnRevision ?? 0 }}</h3>
+            <small class="text-muted">Entregables en revisión</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-clock-history text-danger"></i></div>
+          <div>
+            <h3 class="mb-0">{{ formatCurrency(resumen?.pagosPorCobrar) }}</h3>
+            <small class="text-muted">Por cobrar</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-cash-stack text-success"></i></div>
+          <div>
+            <h3 class="mb-0">{{ formatCurrency(resumen?.pagosRecibidos) }}</h3>
+            <small class="text-muted">Recibidos</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light"><i class="bi bi-wallet2 text-primary"></i></div>
+          <div>
+            <h3 class="mb-0">{{ formatCurrency(resumen?.saldo) }}</h3>
+            <small class="text-muted">Saldo</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Tabs ===== -->
+    <div class="card-custom mb-3">
+      <div class="card-body py-2 d-flex flex-wrap gap-2">
+        <button class="btn btn-sm" [class]="tabActivo === 'proyectos' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('proyectos')">
+          <i class="bi bi-kanban"></i> Mis proyectos
+        </button>
+        <button class="btn btn-sm" [class]="tabActivo === 'entregables' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('entregables')">
+          <i class="bi bi-file-earmark-check"></i> Entregables
+        </button>
+        <button class="btn btn-sm" [class]="tabActivo === 'revisiones' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('revisiones')">
+          <i class="bi bi-arrow-repeat"></i> Revisiones pendientes
+          @if (revisiones.length > 0) { <span class="badge badge-danger ms-1">{{ revisiones.length }}</span> }
+        </button>
+        <button class="btn btn-sm" [class]="tabActivo === 'pagos' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('pagos')">
+          <i class="bi bi-cash-stack"></i> Pagos
+        </button>
+        <button class="btn btn-sm" [class]="tabActivo === 'calendario' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('calendario')">
+          <i class="bi bi-calendar-week"></i> Calendario
+        </button>
+      </div>
+    </div>
+
+    <!-- ===== TAB MIS PROYECTOS ===== -->
+    @if (tabActivo === 'proyectos') {
+      <div class="card-custom">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Proyecto</th>
+                <th>Estado</th>
+                <th>Avance</th>
+                <th>Tareas</th>
+                <th>Presupuesto</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Entregables</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of proyectos; track p.id) {
+                <tr [class.table-active]="selectedProyectoId === p.id">
+                  <td><strong>{{ p.nombre }}</strong></td>
+                  <td><span class="badge-custom" [class]="badgeProyecto(p.estado)">{{ etiquetaEstadoProyecto(p.estado) }}</span></td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="min-width:80px; height:6px;">
+                        <div class="progress-bar" [style.width.%]="p.porcentajeAvance ?? 0"></div>
+                      </div>
+                      <small class="text-muted">{{ p.porcentajeAvance ?? 0 }}%</small>
+                    </div>
+                  </td>
+                  <td>{{ p.tareasCompletadas }} / {{ p.totalTareas }}</td>
+                  <td>{{ formatCurrency(p.presupuesto) }}</td>
+                  <td>{{ formatFecha(p.fechaInicio) }}</td>
+                  <td>{{ formatFecha(p.fechaFin) }}</td>
+                  <td>
+                    <button class="btn btn-sm" [class]="selectedProyectoId === p.id ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="toggleVerEntregables(p)">
+                      <i class="bi" [class]="selectedProyectoId === p.id ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+                    </button>
+                  </td>
+                </tr>
+                @if (selectedProyectoId === p.id) {
+                  <tr>
+                    <td colspan="8" class="p-0 bg-white">
+                      <div class="p-3">
+                        @if (loadingEntregables) {
+                          <div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>
+                        } @else if (expandedEntregables.length === 0) {
+                          <p class="text-center text-muted mb-0">Este proyecto aún no tiene entregables.</p>
+                        } @else {
+                          <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                              <thead>
+                                <tr>
+                                  <th>Entregable</th>
+                                  <th>Tarea</th>
+                                  <th>Versión</th>
+                                  <th>Estado</th>
+                                  <th>Fecha de subida</th>
+                                  <th></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (e of expandedEntregables; track e.id) {
+                                  <tr>
+                                    <td><strong>{{ e.nombre }}</strong></td>
+                                    <td>{{ e.tareaNombre || '—' }}</td>
+                                    <td>v{{ e.version ?? 1 }}</td>
+                                    <td><span class="badge-custom" [class]="badgeEntregable(e.estado)">{{ etiquetaEstadoEntregable(e.estado) }}</span></td>
+                                    <td>{{ formatFechaHora(e.fechaSubida) }}</td>
+                                    <td>
+                                      @if (puedeAccionar(e.estado)) {
+                                        <button class="btn btn-sm btn-outline-success me-1" (click)="confirmarAprobar(e)" title="Aprobar"><i class="bi bi-check-lg"></i></button>
+                                        <button class="btn btn-sm btn-outline-warning" (click)="abrirSolicitarCambios(e)" title="Solicitar cambios"><i class="bi bi-pencil-square"></i></button>
+                                      }
+                                    </td>
+                                  </tr>
+                                } @empty {
+                                  <tr><td colspan="6" class="text-center text-muted py-3">Sin entregables</td></tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              } @empty {
+                <tr><td colspan="8" class="text-center text-muted py-4">Sin proyectos asignados</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ===== TAB ENTREGABLES ===== -->
+    @if (tabActivo === 'entregables') {
+      <div>
+        <div class="card-custom mb-3">
+          <div class="card-body">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label">Proyecto</label>
+                <select class="form-select" [(ngModel)]="filterEntregableProyecto" (change)="onFilterEntregables()">
+                  <option value="">Todos</option>
+                  @for (p of proyectos; track p.id) {
+                    <option [value]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        @if (loadingEntregables) {
+          <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+        } @else {
+          <div class="card-custom">
+            <div class="table-responsive">
+              <table class="table table-custom table-striped table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Entregable</th>
+                    <th>Proyecto</th>
+                    <th>Versión</th>
+                    <th>Estado</th>
+                    <th>Fecha de subida</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of entregables; track e.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ e.nombre }}</strong>
+                        @if (e.descripcion) { <small class="d-block text-muted">{{ e.descripcion }}</small> }
+                      </td>
+                      <td>{{ e.proyectoNombre || '—' }}</td>
+                      <td>v{{ e.version ?? 1 }}</td>
+                      <td><span class="badge-custom" [class]="badgeEntregable(e.estado)">{{ etiquetaEstadoEntregable(e.estado) }}</span></td>
+                      <td>{{ formatFechaHora(e.fechaSubida) }}</td>
+                      <td>
+                        @if (puedeAccionar(e.estado)) {
+                          <button class="btn btn-sm btn-outline-success me-1" (click)="confirmarAprobar(e)" title="Aprobar"><i class="bi bi-check-lg"></i></button>
+                          <button class="btn btn-sm btn-outline-warning" (click)="abrirSolicitarCambios(e)" title="Solicitar cambios"><i class="bi bi-pencil-square"></i></button>
+                        } @else if (e.estado === 'APROBADO') {
+                          <span class="badge-custom estado-aprobada">Aprobado</span>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="6" class="text-center text-muted py-4">Sin entregables</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ===== TAB REVISIONES PENDIENTES ===== -->
+    @if (tabActivo === 'revisiones') {
+      <div class="card-custom">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Entregable</th>
+                <th>Proyecto</th>
+                <th>Versión</th>
+                <th>Estado</th>
+                <th>Fecha de entrega</th>
+                <th>Última revisión</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of revisiones; track r.entregableId) {
+                <tr>
+                  <td>
+                    <strong>{{ r.entregableNombre }}</strong>
+                    @if (r.tareaNombre) { <small class="d-block text-muted">{{ r.tareaNombre }}</small> }
+                  </td>
+                  <td>{{ r.proyectoNombre || '—' }}</td>
+                  <td>v{{ r.version ?? 1 }}</td>
+                  <td><span class="badge-custom" [class]="badgeEntregable(r.estado)">{{ etiquetaEstadoEntregable(r.estado) }}</span></td>
+                  <td>{{ formatFechaHora(r.fechaEntrega) }}</td>
+                  <td>
+                    <span>{{ etiquetaAccionRevision(r.ultimaRevisionAccion) }}</span>
+                    @if (r.ultimaRevisionComentario) { <small class="d-block text-muted">{{ r.ultimaRevisionComentario }}</small> }
+                    @if (r.ultimaRevisionUsuario) { <small class="d-block text-muted">{{ r.ultimaRevisionUsuario }} · {{ formatFechaHora(r.ultimaRevisionFecha) }}</small> }
+                  </td>
+                  <td>
+                    @if (puedeAccionar(r.estado)) {
+                      <button class="btn btn-sm btn-outline-success me-1" (click)="confirmarAprobar(r)" title="Aprobar"><i class="bi bi-check-lg"></i></button>
+                      <button class="btn btn-sm btn-outline-warning" (click)="abrirSolicitarCambios(r)" title="Solicitar cambios"><i class="bi bi-pencil-square"></i></button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="text-center text-muted py-4">No tienes revisiones pendientes</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ===== TAB PAGOS ===== -->
+    @if (tabActivo === 'pagos') {
+      <div class="card-custom">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th>Proyecto</th>
+                <th>Monto total</th>
+                <th>Pagado</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+                <th>Creado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of pagos; track p.id) {
+                <tr>
+                  <td><strong>{{ p.concepto }}</strong></td>
+                  <td>{{ p.proyectoNombre || '—' }}</td>
+                  <td>{{ formatCurrency(p.montoTotal) }}</td>
+                  <td class="text-success">{{ formatCurrency(p.montoPagado) }}</td>
+                  <td>{{ formatCurrency(p.saldoPendiente) }}</td>
+                  <td><span class="badge-custom" [class]="badgePago(p.estado)">{{ etiquetaEstadoPago(p.estado) }}</span></td>
+                  <td>{{ formatFecha(p.fechaCreacion) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="text-center text-muted py-4">Sin pagos registrados</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ===== TAB CALENDARIO ===== -->
+    @if (tabActivo === 'calendario') {
+      <div class="card-custom">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Publicación</th>
+                <th>Canal</th>
+                <th>Tipo</th>
+                <th>Fecha / Hora</th>
+                <th>Estado</th>
+                <th>Proyecto</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of calendario; track c.id) {
+                <tr>
+                  <td>
+                    <strong>{{ c.titulo }}</strong>
+                    @if (c.descripcion) { <small class="d-block text-muted">{{ c.descripcion }}</small> }
+                  </td>
+                  <td>{{ etiquetaCanal(c.canal) }}</td>
+                  <td>{{ etiquetaTipo(c.tipoContenido) }}</td>
+                  <td>{{ formatFecha(c.fechaPublicacion) }} {{ formatHora(c.horaPublicacion) }}</td>
+                  <td><span class="badge-custom" [class]="badgeCalendario(c.estado)">{{ etiquetaEstadoCalendario(c.estado) }}</span></td>
+                  <td>{{ c.proyectoNombre || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="text-center text-muted py-4">Sin publicaciones programadas</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- CONFIRMAR APROBACIÓN -->
+@if (showAprobarConfirm) {
+  <div class="modal-overlay" (click)="closeAprobar()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar aprobación</h3>
+        <button class="btn-close" (click)="closeAprobar()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Aprobar el entregable <strong>{{ nombreTarget(aprobarTarget!) }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeAprobar()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="aprobarEntregable()" [disabled]="saving">
+          @if (saving) { <span class="spinner-border spinner-border-sm me-1"></span> } Aprobar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- SOLICITAR CAMBIOS -->
+@if (showCambiosModal) {
+  <div class="modal-overlay" (click)="closeCambios()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Solicitar cambios</h3>
+        <button class="btn-close" (click)="closeCambios()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Entregable: <strong>{{ nombreTarget(cambiosTarget!) }}</strong>
+        </p>
+        <div class="form-group">
+          <label class="form-label">Comentario *</label>
+          <textarea class="form-control" rows="4" [(ngModel)]="comentarioCambios"
+            placeholder="Describe los cambios que necesitas en este entregable..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeCambios()">Cancelar</button>
+        <button class="btn btn-warning" (click)="solicitarCambios()" [disabled]="saving">
+          @if (saving) { <span class="spinner-border spinner-border-sm me-1"></span> } Enviar solicitud
+        </button>
+      </div>
+    </div>
+  </div>
+}

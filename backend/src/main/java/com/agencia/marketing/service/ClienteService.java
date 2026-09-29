@@ -19,8 +19,15 @@ public class ClienteService {
     @Autowired
     private AuditoriaService auditoriaService;
 
+    @Autowired
+    private OrganizacionService organizacionService;
+
     public List<ClienteDTO> getAllClientes() {
-        return clienteRepository.findAll().stream()
+        Long organizacionId = organizacionService.obtenerOrganizacionIdSiExiste();
+        List<Cliente> clientes = (organizacionId != null)
+                ? clienteRepository.findByOrganizacionIdOrderByNombreEmpresa(organizacionId)
+                : clienteRepository.findAll();
+        return clientes.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -28,12 +35,14 @@ public class ClienteService {
     public ClienteDTO getClienteById(Long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+        organizacionService.validarAcceso(cliente);
         return convertToDTO(cliente);
     }
 
     @Transactional
     public ClienteDTO createCliente(ClienteDTO clienteDTO) {
         Cliente cliente = convertToEntity(clienteDTO);
+        cliente.setOrganizacion(organizacionService.obtenerOrganizacionParaAsignacion());
         cliente = clienteRepository.save(cliente);
         auditoriaService.registrar("CREAR", "CLIENTE", cliente.getId(), "Cliente: " + cliente.getNombreEmpresa());
         return convertToDTO(cliente);
@@ -43,6 +52,7 @@ public class ClienteService {
     public ClienteDTO updateCliente(Long id, ClienteDTO clienteDTO) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+        organizacionService.validarAcceso(cliente);
         cliente.setNombreEmpresa(clienteDTO.getNombreEmpresa());
         cliente.setContactoNombre(clienteDTO.getContactoNombre());
         cliente.setContactoEmail(clienteDTO.getContactoEmail());
@@ -58,6 +68,7 @@ public class ClienteService {
     public void deleteCliente(Long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
+        organizacionService.validarAcceso(cliente);
         cliente.setEstado(Cliente.Estado.INACTIVO);
         clienteRepository.save(cliente);
         auditoriaService.registrar("INACTIVAR", "CLIENTE", id, "Cliente: " + cliente.getNombreEmpresa());

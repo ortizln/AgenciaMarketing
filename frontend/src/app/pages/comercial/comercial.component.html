@@ -1,0 +1,542 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h1>Comercial (CRM)</h1>
+      <p class="text-muted mb-0">Gestiona prospectos, cotizaciones y contratos</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      @if (tabActivo === 'prospectos' && isAdminOrManager()) {
+        <button class="btn btn-primary-custom" (click)="nuevoProspecto()">
+          <i class="bi bi-plus-lg"></i> Nuevo prospecto
+        </button>
+      }
+      @if (tabActivo === 'cotizaciones' && isAdminOrManager()) {
+        <button class="btn btn-primary-custom" (click)="nuevaCotizacion()">
+          <i class="bi bi-plus-lg"></i> Nueva cotización
+        </button>
+        <button class="btn btn-outline-custom" (click)="marcarVencidas()">
+          <i class="bi bi-hourglass-split"></i> Marcar vencidas
+        </button>
+      }
+      @if (tabActivo === 'contratos' && isAdminOrManager()) {
+        <button class="btn btn-primary-custom" (click)="nuevoContrato()">
+          <i class="bi bi-plus-lg"></i> Nuevo contrato
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="card-custom mb-3">
+    <div class="card-body py-2 d-flex flex-wrap gap-2">
+      <button class="btn btn-sm" [class]="tabActivo === 'prospectos' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('prospectos')">
+        <i class="bi bi-person-lines-fill"></i> Prospectos
+      </button>
+      <button class="btn btn-sm" [class]="tabActivo === 'cotizaciones' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('cotizaciones')">
+        <i class="bi bi-file-earmark-text"></i> Cotizaciones
+      </button>
+      <button class="btn btn-sm" [class]="tabActivo === 'contratos' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="cambiarTab('contratos')">
+        <i class="bi bi-file-earmark-ruled"></i> Contratos
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB PROSPECTOS -->
+  @if (tabActivo === 'prospectos') {
+    <div>
+      <!-- KPIs -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-2 col-6">
+          <div class="card-custom p-3 d-flex align-items-center gap-3">
+            <div class="metric-icon bg-info-light"><i class="bi bi-people text-primary"></i></div>
+            <div>
+              <h3 class="mb-0">{{ kpiVal(prospectoKpis.total) }}</h3>
+              <small class="text-muted">Total</small>
+            </div>
+          </div>
+        </div>
+        @for (e of prospectosEstados; track e.valor) {
+          <div class="col-md-2 col-6">
+            <div class="card-custom p-3 d-flex align-items-center gap-3">
+              <div class="metric-icon bg-info-light">
+                <span class="badge-custom" [class]="badgeProspectoEstado(e.valor)">{{ e.etiqueta }}</span>
+              </div>
+              <div>
+                <h3 class="mb-0">
+                  {{ kpiEstado(e.valor) }}
+                </h3>
+                <small class="text-muted">{{ e.etiqueta }}</small>
+              </div>
+            </div>
+          </div>
+        }
+        <div class="col-md-2 col-6">
+          <div class="card-custom p-3 d-flex align-items-center gap-3">
+            <div class="metric-icon bg-info-light"><i class="bi bi-percent text-primary"></i></div>
+            <div>
+              <h3 class="mb-0">{{ kpiPct(prospectoKpis.tasaConversion) }}</h3>
+              <small class="text-muted">Tasa conversión</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-2 col-6">
+          <div class="card-custom p-3 d-flex align-items-center gap-3">
+            <div class="metric-icon bg-info-light"><i class="bi bi-cash-coin text-success"></i></div>
+            <div>
+              <h3 class="mb-0">{{ formatCurrency(prospectoKpis.valorPipeline) }}</h3>
+              <small class="text-muted">Valor pipeline</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="card-custom mb-3">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Estado</label>
+              <select class="form-select" [(ngModel)]="filterProspectoEstado">
+                <option value="">Todos</option>
+                @for (e of prospectosEstados; track e.valor) {
+                  <option [value]="e.valor">{{ e.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-primary-custom w-100" (click)="applyProspectos()"><i class="bi bi-search"></i> Filtrar</button>
+              <button class="btn btn-outline-secondary" (click)="resetProspectos()"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      @if (loadingProspectos) {
+        <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+      } @else {
+        <div class="card-custom">
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Prospecto</th>
+                  <th>Empresa</th>
+                  <th>Fuente</th>
+                  <th>Estado</th>
+                  <th>Valor estimado</th>
+                  <th>Probabilidad</th>
+                  <th>Próx. contacto</th>
+                  <th>Responsable</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of prospectos; track p.id) {
+                  <tr>
+                    <td><strong>{{ p.nombre }}</strong><small class="d-block text-muted" *ngIf="p.email">{{ p.email }}</small></td>
+                    <td>{{ p.empresa || '—' }}</td>
+                    <td>{{ etiquetaFuente(p.fuente) }}</td>
+                    <td><span class="badge-custom" [class]="badgeProspectoEstado(p.estado)">{{ etiquetaProspectoEstado(p.estado) }}</span></td>
+                    <td>{{ formatCurrency(p.valorEstimado) }}</td>
+                    <td>{{ p.probabilidad || 0 }}%</td>
+                    <td>{{ formatFecha(p.fechaProximoContacto) }}</td>
+                    <td>{{ p.asignadoANombre || '—' }}</td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-custom me-1" (click)="editarProspecto(p)" title="Editar"><i class="bi bi-pencil"></i></button>
+                      @if (puedeCrearCotizacionDesdeProspecto(p) && isAdminOrManager()) {
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="abrirCrearCotizacionDesdeProspecto(p)" title="Crear cotización"><i class="bi bi-file-earmark-plus"></i></button>
+                      }
+                      @if (p.estado === 'EN_NEGOCIACION' || p.estado === 'CONTACTADO') {
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="cambiarEstadoProspecto(p, 'GANADO')" title="Marcar GANADO"><i class="bi bi-trophy"></i></button>
+                      }
+                      @if (p.estado !== 'GANADO' && p.estado !== 'PERDIDO' && p.estado !== 'INACTIVO') {
+                        <button class="btn btn-sm btn-outline-warning me-1" (click)="cambiarEstadoProspecto(p, 'PERDIDO')" title="Marcar PERDIDO"><i class="bi bi-x-circle"></i></button>
+                      }
+                      @if (p.estado === 'INACTIVO' || p.estado === 'PERDIDO') {
+                        <button class="btn btn-sm btn-outline-secondary me-1" (click)="cambiarEstadoProspecto(p, 'NUEVO')" title="Reactivar"><i class="bi bi-arrow-clockwise"></i></button>
+                      }
+                      @if (isAdmin()) {
+                        <button class="btn btn-sm btn-outline-danger" (click)="confirmEliminar('prospecto', p)" title="Eliminar"><i class="bi bi-trash"></i></button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="9" class="text-center text-muted py-4">Sin prospectos</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB COTIZACIONES -->
+  @if (tabActivo === 'cotizaciones') {
+    <div>
+      <div class="card-custom mb-3">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Estado</label>
+              <select class="form-select" [(ngModel)]="filterCotizacionEstado">
+                <option value="">Todos</option>
+                @for (e of cotizacionesEstados; track e.valor) {
+                  <option [value]="e.valor">{{ e.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Proyecto</label>
+              <select class="form-select" [(ngModel)]="filterCotizacionProyecto">
+                <option value="">Todos</option>
+                @for (p of proyectos; track p.id) {
+                  <option [value]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-primary-custom w-100" (click)="applyCotizaciones()"><i class="bi bi-search"></i> Filtrar</button>
+              <button class="btn btn-outline-secondary" (click)="resetCotizaciones()"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      @if (loadingCotizaciones) {
+        <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+      } @else {
+        <div class="card-custom">
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Nº</th>
+                  <th>Cliente</th>
+                  <th>Proyecto</th>
+                  <th>Total</th>
+                  <th>Emisión</th>
+                  <th>Vencimiento</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of cotizaciones; track c.id) {
+                  <tr>
+                    <td><strong>{{ c.numero }}</strong></td>
+                    <td>{{ c.clienteNombre || '—' }}</td>
+                    <td>{{ c.proyectoNombre || '—' }}</td>
+                    <td>{{ formatCurrency(c.total) }}</td>
+                    <td>{{ formatFecha(c.fechaEmision) }}</td>
+                    <td>
+                      {{ formatFecha(vencimiento(c)) }}
+                      @if (isVencida(c)) { <span class="badge badge-danger ms-1">VENCIDA</span> }
+                    </td>
+                    <td><span class="badge-custom" [class]="badgeCotEstado(c.estado)">{{ etiquetaCotEstado(c.estado) }}</span></td>
+                    <td>
+                      @if (c.estado === 'BORRADOR') {
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="accionCotizacion(c.id, 'enviar')" title="Enviar"><i class="bi bi-send"></i></button>
+                        <button class="btn btn-sm btn-outline-custom me-1" (click)="editarCotizacion(c)" title="Editar"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary me-1" (click)="accionCotizacion(c.id, 'duplicar')" title="Duplicar"><i class="bi bi-copy"></i></button>
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger me-1" (click)="accionCotizacion(c.id, 'cancelar')" title="Cancelar"><i class="bi bi-x-circle"></i></button> }
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="confirmEliminar('cotizacion', c)" title="Eliminar"><i class="bi bi-trash"></i></button> }
+                      }
+                      @if (c.estado === 'ENVIADA') {
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="accionCotizacion(c.id, 'aceptar')" title="Aceptar"><i class="bi bi-check-lg"></i></button>
+                        <button class="btn btn-sm btn-outline-warning me-1" (click)="accionCotizacion(c.id, 'rechazar')" title="Rechazar"><i class="bi bi-x-lg"></i></button>
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="accionCotizacion(c.id, 'cancelar')" title="Cancelar"><i class="bi bi-x-circle"></i></button> }
+                      }
+                      @if (c.estado === 'ACEPTADA') {
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="accionCotizacion(c.id, 'convertir')" title="Convertir en contrato"><i class="bi bi-arrow-right-circle"></i></button>
+                      }
+                      @if (c.estado === 'RECHAZADA' || c.estado === 'VENCIDA' || c.estado === 'CANCELADA') {
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="confirmEliminar('cotizacion', c)" title="Eliminar"><i class="bi bi-trash"></i></button> }
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="text-center text-muted py-4">Sin cotizaciones</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB CONTRATOS -->
+  @if (tabActivo === 'contratos') {
+    <div>
+      <div class="card-custom mb-3">
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label">Estado</label>
+              <select class="form-select" [(ngModel)]="filterContratoEstado">
+                <option value="">Todos</option>
+                @for (e of contratosEstados; track e.valor) {
+                  <option [value]="e.valor">{{ e.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+              <button class="btn btn-primary-custom w-100" (click)="applyContratos()"><i class="bi bi-search"></i> Filtrar</button>
+              <button class="btn btn-outline-secondary" (click)="resetContratos()"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      @if (loadingContratos) {
+        <div class="text-center py-3"><div class="spinner-border text-primary"></div></div>
+      } @else {
+        <div class="card-custom">
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Nº</th>
+                  <th>Cliente</th>
+                  <th>Proyecto</th>
+                  <th>Monto</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of contratos; track c.id) {
+                  <tr>
+                    <td><strong>{{ c.numero }}</strong></td>
+                    <td>{{ c.clienteNombre || '—' }}</td>
+                    <td>{{ c.proyectoNombre || '—' }}</td>
+                    <td>{{ formatCurrency(c.monto) }}</td>
+                    <td>{{ formatFecha(c.fechaInicio) }}</td>
+                    <td>{{ formatFecha(c.fechaFin) }}</td>
+                    <td><span class="badge-custom" [class]="badgeContEstado(c.estado)">{{ etiquetaContEstado(c.estado) }}</span></td>
+                    <td>
+                      @if (c.estado === 'BORRADOR') {
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="accionContrato(c.id, 'activar')" title="Activar"><i class="bi bi-play-fill"></i></button>
+                        <button class="btn btn-sm btn-outline-custom me-1" (click)="editarContrato(c)" title="Editar"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="accionContrato(c.id, 'firmar')" title="Firmar"><i class="bi bi-vector-pen"></i></button>
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger me-1" (click)="accionContrato(c.id, 'cancelar')" title="Cancelar"><i class="bi bi-x-circle"></i></button> }
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="confirmEliminar('contrato', c)" title="Eliminar"><i class="bi bi-trash"></i></button> }
+                      }
+                      @if (c.estado === 'ACTIVO') {
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="accionContrato(c.id, 'completar')" title="Completar"><i class="bi bi-check2-circle"></i></button>
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="accionContrato(c.id, 'firmar')" title="Firmar"><i class="bi bi-vector-pen"></i></button>
+                        @if (isAdmin()) { <button class="btn btn-sm btn-outline-danger" (click)="accionContrato(c.id, 'cancelar')" title="Cancelar"><i class="bi bi-x-circle"></i></button> }
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8" class="text-center text-muted py-4">Sin contratos</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- MODAL PROSPECTO -->
+@if (showModalProspecto) {
+  <div class="modal-overlay" (click)="closeModalProspecto()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingProspecto ? 'Editar Prospecto' : 'Nuevo Prospecto' }}</h3>
+        <button class="btn-close" (click)="closeModalProspecto()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3"><label>Nombre *</label><input type="text" class="form-control" [(ngModel)]="formProspecto.nombre"></div>
+        <div class="row g-3">
+          <div class="col-md-6"><label>Empresa</label><input type="text" class="form-control" [(ngModel)]="formProspecto.empresa"></div>
+          <div class="col-md-6"><label>Email</label><input type="email" class="form-control" [(ngModel)]="formProspecto.email"></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Teléfono</label><input type="text" class="form-control" [(ngModel)]="formProspecto.telefono"></div>
+          <div class="col-md-6"><label>Sector</label><input type="text" class="form-control" [(ngModel)]="formProspecto.sector"></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Fuente</label>
+            <select class="form-select" [(ngModel)]="formProspecto.fuente">
+              @for (f of prospectosFuentes; track f.valor) { <option [value]="f.valor">{{ f.etiqueta }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6"><label>Estado</label>
+            <select class="form-select" [(ngModel)]="formProspecto.estado">
+              @for (e of prospectosEstados; track e.valor) { <option [value]="e.valor">{{ e.etiqueta }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Valor estimado</label><input type="number" step="0.01" min="0" class="form-control" [(ngModel)]="formProspecto.valorEstimado"></div>
+          <div class="col-md-6"><label>Probabilidad (%)</label><input type="number" min="0" max="100" class="form-control" [(ngModel)]="formProspecto.probabilidad"></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Asignado a</label>
+            <select class="form-select" [(ngModel)]="formProspecto.asignadoAId">
+              <option value="">Sin asignar</option>
+              @for (u of usuarios; track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6"><label>Próximo contacto</label><input type="date" class="form-control" [(ngModel)]="formProspecto.fechaProximoContacto"></div>
+        </div>
+        <div class="form-group mt-3"><label>Notas</label><textarea rows="3" class="form-control" [(ngModel)]="formProspecto.notas"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModalProspecto()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="guardarProspecto()" [disabled]="savingProspecto">
+          @if (savingProspecto) { <span class="spinner-border spinner-border-sm me-1"></span> } Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL COTIZACIÓN -->
+@if (showModalCotizacion) {
+  <div class="modal-overlay" (click)="closeModalCotizacion()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingCotizacion ? 'Editar Cotización' : 'Nueva Cotización' }}</h3>
+        <button class="btn-close" (click)="closeModalCotizacion()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-4"><label>Cliente *</label>
+            <select class="form-select" [(ngModel)]="formCotizacion.clienteId">
+              <option value="">Seleccionar...</option>
+              @for (c of clientes; track c.id) { <option [value]="c.id">{{ c.nombreEmpresa }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4"><label>Proyecto *</label>
+            <select class="form-select" [(ngModel)]="formCotizacion.proyectoId">
+              <option value="">Seleccionar...</option>
+              @for (p of proyectos; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4"><label>Prospecto (opcional)</label>
+            <select class="form-select" [(ngModel)]="formCotizacion.prospectoId">
+              <option value="">—</option>
+              @for (pr of prospectos; track pr.id) { <option [value]="pr.id">{{ pr.nombre }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-3"><label>Validez (días)</label><input type="number" min="1" class="form-control" [(ngModel)]="formCotizacion.validezDias"></div>
+        </div>
+        <div class="form-group mt-3"><label>Notas</label><textarea rows="2" class="form-control" [(ngModel)]="formCotizacion.notas"></textarea></div>
+        <h6 class="mt-4 mb-2">Ítems</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle">
+            <thead>
+              <tr>
+                <th>Servicio</th>
+                <th>Descripción</th>
+                <th style="width:90px">Cantidad</th>
+                <th style="width:120px">Precio unit.</th>
+                <th style="width:120px">Total</th>
+                <th style="width:60px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (it of itemsCotizacion; track $index) {
+                <tr>
+                  <td>
+                    <select class="form-select form-select-sm" [(ngModel)]="it.servicioId" (change)="onServicioChangeItem($index)">
+                      <option value="">—</option>
+                      @for (s of servicios; track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+                    </select>
+                  </td>
+                  <td><input type="text" class="form-control form-control-sm" [(ngModel)]="it.descripcion"></td>
+                  <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="it.cantidad" (input)="actualizarFilaItem($index)"></td>
+                  <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [(ngModel)]="it.precioUnitario" (input)="actualizarFilaItem($index)"></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" [(ngModel)]="it.total" readonly></td>
+                  <td class="text-center"><button class="btn btn-sm btn-outline-danger" (click)="quitarItemCotizacion($index)"><i class="bi bi-trash"></i></button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button class="btn btn-sm btn-outline-custom mb-2" (click)="agregarItemCotizacion()"><i class="bi bi-plus-lg"></i> Agregar ítem</button>
+        <div class="text-end"><strong>Total: {{ formatCurrency(totalCotizacion()) }}</strong></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModalCotizacion()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="guardarCotizacion()" [disabled]="savingCotizacion">
+          @if (savingCotizacion) { <span class="spinner-border spinner-border-sm me-1"></span> } Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONTRATO -->
+@if (showModalContrato) {
+  <div class="modal-overlay" (click)="closeModalContrato()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingContrato ? 'Editar Contrato' : 'Nuevo Contrato' }}</h3>
+        <button class="btn-close" (click)="closeModalContrato()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-6"><label>Cliente *</label>
+            <select class="form-select" [(ngModel)]="formContrato.clienteId">
+              <option value="">Seleccionar...</option>
+              @for (c of clientes; track c.id) { <option [value]="c.id">{{ c.nombreEmpresa }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6"><label>Proyecto *</label>
+            <select class="form-select" [(ngModel)]="formContrato.proyectoId">
+              <option value="">Seleccionar...</option>
+              @for (p of proyectos; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Cotización aceptada (opcional)</label>
+            <select class="form-select" [(ngModel)]="formContrato.cotizacionId">
+              <option value="">—</option>
+              @for (ct of cotizacionesAceptadas; track ct.id) { <option [value]="ct.id">{{ ct.numero }} — {{ formatCurrency(ct.total) }}</option> }
+            </select>
+          </div>
+          <div class="col-md-6"><label>Monto</label><input type="number" step="0.01" min="0" class="form-control" [(ngModel)]="formContrato.monto"></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><label>Fecha inicio</label><input type="date" class="form-control" [(ngModel)]="formContrato.fechaInicio"></div>
+          <div class="col-md-6"><label>Fecha fin</label><input type="date" class="form-control" [(ngModel)]="formContrato.fechaFin"></div>
+        </div>
+        <div class="form-group mt-3"><label>Condiciones</label><textarea rows="3" class="form-control" [(ngModel)]="formContrato.condiciones"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModalContrato()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="guardarContrato()" [disabled]="savingContrato">
+          @if (savingContrato) { <span class="spinner-border spinner-border-sm me-1"></span> } Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- CONFIRM DELETE -->
+@if (showConfirmDelete) {
+  <div class="modal-overlay" (click)="closeConfirmDelete()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header"><h3>Confirmar eliminación</h3><button class="btn-close" (click)="closeConfirmDelete()">×</button></div>
+      <div class="modal-body">
+        <p>¿Eliminar {{ deleteTarget?.tipo }} <strong>{{ deleteTarget?.nombre }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeConfirmDelete()">Cancelar</button>
+        <button class="btn btn-danger" (click)="eliminarConfirmado()" [disabled]="deleting">
+          @if (deleting) { <span class="spinner-border spinner-border-sm me-1"></span> } Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+}

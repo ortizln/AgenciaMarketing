@@ -146,6 +146,12 @@
                   <button class="btn btn-sm btn-outline-custom me-1" (click)="viewTask(task)">
                     <i class="bi bi-eye"></i>
                   </button>
+                  <button class="btn btn-sm btn-outline-custom me-1" (click)="openEntregables(task)" title="Entregables">
+                    <i class="bi bi-paperclip"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-custom me-1" (click)="openTiempo(task)" title="Tiempo y dependencias">
+                    <i class="bi bi-hourglass-split"></i>
+                  </button>
                   @if (task.estado === 'PENDIENTE' || task.estado === 'EN_PROCESO') {
                     <button class="btn btn-sm btn-primary-custom me-1"
                             (click)="markAsDelivered(task)">
@@ -214,6 +220,152 @@
   }
 </div>
 
+<!-- Modal Entregables -->
+@if (showEntregablesModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Entregables — {{ selectedTarea?.nombre }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <!-- Subir nuevo -->
+        <div class="card-custom p-3 mb-4">
+          <h6 class="mb-3"><i class="bi bi-upload me-2"></i>Subir entregable</h6>
+          <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+              <input type="file" class="form-control" (change)="onArchivoSeleccionado($event)">
+            </div>
+            <div class="col-md-5">
+              <input type="text" class="form-control" placeholder="Comentario" [(ngModel)]="comentarioSubir">
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-primary-custom w-100" (click)="subirEntregable()"
+                      [disabled]="uploading || !archivoSubir">
+                @if (uploading) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Subir
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista -->
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover mb-2">
+            <thead>
+              <tr>
+                <th>Archivo</th>
+                <th>Versión</th>
+                <th>Estado</th>
+                <th>Subido por</th>
+                <th>Fecha</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ent of entregables; track ent.id) {
+                <tr>
+                  <td>
+                    <strong>{{ ent.nombreArchivo }}</strong>
+                    @if (ent.comentario) {
+                      <small class="d-block text-muted">{{ ent.comentario }}</small>
+                    }
+                  </td>
+                  <td>v{{ ent.version }}</td>
+                  <td>
+                    <span class="badge-custom" [class]="getEstadoEntregableBadge(ent.estado)">
+                      {{ ent.estado }}
+                    </span>
+                  </td>
+                  <td>{{ ent.subidoPorNombre }}</td>
+                  <td>{{ ent.updatedAt | date:'short' }}</td>
+                  <td class="text-end" style="min-width: 200px;">
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="descargarEntregable(ent.id!)" title="Descargar">
+                      <i class="bi bi-download"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="iniciarVersion(ent.id!)" title="Nueva versión">
+                      <i class="bi bi-plus-circle"></i>
+                    </button>
+                    @if (isAdminOrManager()) {
+                      @if (ent.estado === 'BORRADOR' || ent.estado === 'CAMBIOS_SOLICITADOS') {
+                        <button class="btn btn-sm btn-outline-warning me-1" (click)="revisar(ent.id!, 'ENVIAR_REVISION')" title="Enviar a revisión">
+                          <i class="bi bi-send"></i>
+                        </button>
+                      }
+                      @if (ent.estado === 'EN_REVISION') {
+                        <button class="btn btn-sm btn-outline-danger me-1" (click)="revisar(ent.id!, 'SOLICITAR_CAMBIOS')" title="Solicitar cambios">
+                          <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-success me-1" (click)="revisar(ent.id!, 'APROBAR')" title="Aprobar">
+                          <i class="bi bi-check-lg"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" (click)="revisar(ent.id!, 'RECHAZAR')" title="Rechazar">
+                          <i class="bi bi-x-lg"></i>
+                        </button>
+                      }
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminarEntregable(ent.id!)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+                @if (versioneandoId === ent.id) {
+                  <tr class="table-light">
+                    <td colspan="6">
+                      <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                          <input type="file" class="form-control" (change)="onArchivoVersionSeleccionado($event)">
+                        </div>
+                        <div class="col-md-5">
+                          <input type="text" class="form-control" placeholder="Comentario de la versión" [(ngModel)]="comentarioVersion">
+                        </div>
+                        <div class="col-md-2 text-end">
+                          <button class="btn btn-sm btn-primary-custom me-1" (click)="subirVersion(ent.id!)"
+                                  [disabled]="uploading || !archivoVersion">
+                            Subir v
+                          </button>
+                          <button class="btn btn-sm btn-secondary" (click)="cancelarVersion()">×</button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @if (ent.revisiones?.length) {
+                  <tr class="table-light">
+                    <td colspan="6">
+                      <small class="text-muted d-block">
+                        <strong>Historial:</strong>
+                      </small>
+                      @for (rev of ent.revisiones; track rev.id) {
+                        <small class="d-block">
+                          v{{ rev.version }} · <span class="badge-custom badge-info">{{ rev.accion }}</span>
+                          @if (rev.comentario) {
+                            — {{ rev.comentario }}
+                          }
+                          · {{ rev.usuarioNombre }} ({{ rev.fecha | date:'short' }})
+                        </small>
+                      }
+                    </td>
+                  </tr>
+                }
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-4">Sin entregables para esta tarea</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
+
 <!-- Modal Editar Tarea -->
 @if (showModal) {
   <div class="modal-overlay" (click)="closeModal()">
@@ -266,6 +418,142 @@
       <div class="modal-footer">
         <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
         <button class="btn btn-primary-custom" (click)="saveTask()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Tiempo y Dependencias -->
+@if (showTiempoModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Tiempo y Dependencias — {{ selectedTarea?.nombre }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <!-- Control de tiempo -->
+        <div class="card-custom p-3 mb-4">
+          <h6 class="mb-3"><i class="bi bi-hourglass-split me-2"></i>Control de tiempo</h6>
+          @if (tiempoActivo && tiempoActivo.tareaId === selectedTarea?.id) {
+            <div class="mb-2">
+              <span class="badge badge-warning">
+                <i class="bi bi-play-fill me-1"></i> EN_PROGRESO
+              </span>
+              <small class="text-muted ms-2">
+                Inicio: {{ tiempoActivo.inicio | date:'short' }}
+              </small>
+              @if (tiempoActivo.usuarioNombre) {
+                <small class="text-muted ms-2">— {{ tiempoActivo.usuarioNombre }}</small>
+              }
+            </div>
+            <button class="btn btn-success me-2" (click)="finalizarTiempo()">
+              <i class="bi bi-stop-fill me-1"></i> Finalizar
+            </button>
+            <button class="btn btn-danger" (click)="cancelarTiempo()">
+              <i class="bi bi-x-circle me-1"></i> Cancelar
+            </button>
+          } @else if (tiempoActivo) {
+            <p class="text-muted mb-2">
+              Hay un timer activo en la tarea <strong>{{ tiempoActivo.tareaNombre }}</strong>.
+              Finalízalo antes de iniciar tiempo en esta tarea.
+            </p>
+          } @else {
+            <p class="text-muted mb-2">No hay un timer activo.</p>
+            <button class="btn btn-primary-custom" (click)="iniciarTiempo()">
+              <i class="bi bi-play-fill me-1"></i> Iniciar tiempo
+            </button>
+          }
+        </div>
+
+        <!-- Dependencias -->
+        <div class="card-custom p-3 mb-4">
+          <h6 class="mb-3"><i class="bi bi-diagram-3 me-2"></i>Dependencias (predecesoras)</h6>
+          <div class="table-responsive mb-3">
+            <table class="table table-custom table-striped table-hover mb-2">
+              <thead>
+                <tr>
+                  <th>Tarea</th>
+                  <th>Depende de</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (dep of dependencias; track dep.id) {
+                  <tr>
+                    <td>{{ dep.tareaNombre }}</td>
+                    <td>{{ dep.tareaDependienteNombre }}</td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-outline-danger" (click)="quitarDependencia(dep.id!)" title="Quitar dependencia">
+                        <i class="bi bi-x-circle"></i>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="text-center text-muted py-3">Sin dependencias</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="row g-2 align-items-center">
+            <div class="col-md-8">
+              <select class="form-select" [(ngModel)]="tareaDependienteSeleccionada">
+                <option value="">Seleccionar tarea del proyecto...</option>
+                @for (t of tareasDelProyecto; track t.id) {
+                  <option [value]="t.id">{{ t.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-4">
+              <button class="btn btn-primary-custom w-100" (click)="agregarDependencia()"
+                      [disabled]="!tareaDependienteSeleccionada">
+                <i class="bi bi-plus-lg me-1"></i> Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial de tiempo -->
+        <div class="card-custom p-3">
+          <h6 class="mb-3"><i class="bi bi-clock-history me-2"></i>Historial de tiempo de la tarea</h6>
+          <div class="table-responsive">
+            <table class="table table-custom table-striped table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Usuario</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th>Minutos</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (reg of historialTiempo; track reg.id) {
+                  <tr>
+                    <td>
+                      <span class="badge-custom" [class]="getEstadoTiempoBadge(reg.estado)">
+                        {{ reg.estado }}
+                      </span>
+                    </td>
+                    <td>{{ reg.usuarioNombre }}</td>
+                    <td>{{ reg.inicio | date:'short' }}</td>
+                    <td>{{ reg.fin ? (reg.fin | date:'short') : '—' }}</td>
+                    <td>{{ reg.minutos ?? '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-3">Sin registros de tiempo</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cerrar</button>
       </div>
     </div>
   </div>

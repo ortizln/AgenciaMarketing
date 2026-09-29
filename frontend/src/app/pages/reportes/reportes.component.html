@@ -1,35 +1,427 @@
 <div class="fade-in">
   <div class="page-header">
     <h1>Reportes</h1>
-    <p class="text-muted">Análisis y estadísticas del sistema</p>
+    <p class="text-muted">Análisis, finanzas y estadísticas del sistema</p>
   </div>
-  
-  <div class="row g-3">
-    <div class="col-md-6">
-      <div class="card-custom p-4">
-        <h5 class="mb-3">Rendimiento por Empleado</h5>
-        <div class="placeholder-chart">
-          <p class="text-muted text-center">Gráfico de barras: Tareas completadas por empleado</p>
+
+  @if (isAdminOrManager()) {
+    <ul class="nav nav-tabs tab-nav mb-4" role="tablist">
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" [class.active]="activeTab === 'finanzas'" (click)="setTab('finanzas')">
+          <i class="bi bi-graph-up-arrow me-1"></i> Finanzas
+        </a>
+      </li>
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" [class.active]="activeTab === 'analisis'" (click)="setTab('analisis')">
+          <i class="bi bi-bar-chart-line me-1"></i> Análisis
+        </a>
+      </li>
+    </ul>
+  }
+
+  @if (activeTab === 'finanzas') {
+    <div class="card-custom mb-4">
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-8">
+            <label class="form-label">Proyecto</label>
+            <select class="form-select" [(ngModel)]="selectedProyectoId" (change)="onSelectProyecto()">
+              <option value="">Selecciona un proyecto...</option>
+              @for (p of proyectos; track p.id) {
+                <option [value]="p.id">{{ p.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <button class="btn btn-outline-primary w-100" (click)="onSelectProyecto()">
+              <i class="bi bi-arrow-repeat"></i> Cargar Resumen
+            </button>
+          </div>
         </div>
       </div>
     </div>
-    
-    <div class="col-md-6">
-      <div class="card-custom p-4">
-        <h5 class="mb-3">Estado de Proyectos</h5>
-        <div class="placeholder-chart">
-          <p class="text-muted text-center">Gráfico circular: Distribución de estados</p>
+
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+      </div>
+    }
+
+    @if (loadingResumen) {
+      <div class="text-center py-4">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="text-muted mt-2 mb-0">Calculando finanzas...</p>
+      </div>
+    }
+
+    @if (resumen && !loadingResumen) {
+      <div class="card-custom p-3 mb-4">
+        <h5 class="mb-0">
+          <i class="bi bi-briefcase me-2 text-primary"></i>{{ resumen.proyectoNombre }}
+        </h5>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="card-custom p-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="metric-icon bg-success-light">
+                <i class="bi bi-cash-stack text-success"></i>
+              </div>
+              <div>
+                <h3>{{ resumen.ingresoTotal | currency:'':'' }}</h3>
+                <p class="text-muted mb-0">Ingreso Total</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card-custom p-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="metric-icon bg-warning-light">
+                <i class="bi bi-outlet text-warning"></i>
+              </div>
+              <div>
+                <h3>{{ resumen.costoTotal | currency:'':'' }}</h3>
+                <p class="text-muted mb-0">Costo Total</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card-custom p-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="metric-icon bg-info-light">
+                <i class="bi bi-graph-up text-info"></i>
+              </div>
+              <div>
+                <h3 [class.text-danger]="resumen.rentabilidad < 0">{{ resumen.rentabilidad | currency:'':'' }}</h3>
+                <p class="text-muted mb-0">Rentabilidad</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card-custom p-3">
+            <div class="d-flex align-items-center gap-3">
+              <div class="metric-icon bg-primary-light">
+                <i class="bi bi-percent text-primary"></i>
+              </div>
+              <div>
+                <h3>{{ resumen.margenPorcentaje | number:'1.1-1' }}%</h3>
+                <p class="text-muted mb-0">Margen</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-    
-    <div class="col-md-12">
-      <div class="card-custom p-4">
-        <h5 class="mb-3">Ingresos vs Pagos</h5>
-        <div class="placeholder-chart" style="height: 300px;">
-          <p class="text-muted text-center">Gráfico de líneas: Evolución mensual</p>
+
+      <div class="card-custom p-4 mb-4">
+        <h5 class="mb-3">Gastos por Categoría</h5>
+        @if (categorias.length > 0) {
+          <div class="bar-chart">
+            @for (c of categorias; track c.nombre) {
+              <div class="bar-column">
+                <span class="bar-value">{{ c.monto | currency:'':'' }}</span>
+                <div class="bar-fill" [style.height.%]="barHeight(c.monto)"></div>
+                <span class="bar-label">{{ c.nombre }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="text-muted text-center mb-0">Sin gastos registrados para este proyecto</p>
+        }
+      </div>
+
+      <div class="card-custom">
+        <div class="card-body p-0">
+          <div class="p-3 border-bottom">
+            <h5 class="mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>Cuentas por Cobrar</h5>
+            <p class="text-muted mb-0 mt-1">Total pendiente: <strong>{{ totalCxc() | currency:'':'' }}</strong></p>
+          </div>
+          @if (loadingCxc) {
+            <div class="text-center py-4">
+              <div class="spinner-border text-primary" role="status"></div>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-custom table-striped table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th>Total Pendiente</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of cuentasPorCobrar; track c.clienteId) {
+                    <tr class="fade-in">
+                      <td><strong>{{ c.clienteNombre }}</strong></td>
+                      <td><span class="text-danger">{{ c.totalPendiente | currency:'':'' }}</span></td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="2" class="text-center text-muted py-4">No hay cuentas por cobrar pendientes</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
       </div>
+    }
+  } @else if (activeTab === 'analisis') {
+
+    @if (isAdminOrManager()) {
+      @if (loadingAnalitica) {
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="text-muted mt-2 mb-0">Generando análisis...</p>
+        </div>
+      } @else {
+
+        @if (kpis) {
+          <div class="row g-3 mb-4">
+            <div class="col-md-3 col-sm-6">
+              <div class="card-custom p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="metric-icon bg-success-light">
+                    <i class="bi bi-cash-stack text-success"></i>
+                  </div>
+                  <div>
+                    <h3 class="mb-0">{{ kpis.facturadoTotal | number:'1.0-0' }}</h3>
+                    <p class="text-muted mb-0">Facturado</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <div class="card-custom p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="metric-icon bg-primary-light">
+                    <i class="bi bi-wallet2 text-primary"></i>
+                  </div>
+                  <div>
+                    <h3 class="mb-0">{{ kpis.cobradoTotal | number:'1.0-0' }}</h3>
+                    <p class="text-muted mb-0">Cobrado</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <div class="card-custom p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="metric-icon bg-warning-light">
+                    <i class="bi bi-hourglass-split text-warning"></i>
+                  </div>
+                  <div>
+                    <h3 class="mb-0">{{ kpis.pendientePorCobrar | number:'1.0-0' }}</h3>
+                    <p class="text-muted mb-0">Por cobrar</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+              <div class="card-custom p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="metric-icon bg-info-light">
+                    <i class="bi bi-graph-up text-info"></i>
+                  </div>
+                  <div>
+                    <h3 class="mb-0" [class.text-danger]="kpis.rentabilidadTotal < 0">{{ kpis.rentabilidadTotal | number:'1.0-0' }}</h3>
+                    <p class="text-muted mb-0">Rentabilidad</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="card-custom mb-4">
+          <div class="card-body">
+            <h5 class="mb-3"><i class="bi bi-funnel me-2 text-primary"></i>Filtros</h5>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control" [(ngModel)]="desde">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control" [(ngModel)]="hasta">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Periodo</label>
+                <select class="form-select" [(ngModel)]="periodo">
+                  <option value="MES">Mensual</option>
+                  <option value="SEMANA">Semanal</option>
+                  <option value="DIA">Diario</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <button class="btn btn-primary w-100" (click)="aplicarFiltros()">
+                  <i class="bi bi-arrow-repeat"></i> Aplicar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-custom p-4 mb-4">
+          <h5 class="mb-1"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Evolución financiera</h5>
+          <p class="text-muted mb-3">Ingresos y gastos por periodo ({{ periodo }})</p>
+
+          <div class="chart-legend mb-3">
+            <span class="legend-item"><span class="legend-dot ingresos"></span> Ingresos</span>
+            <span class="legend-item"><span class="legend-dot gastos"></span> Gastos</span>
+          </div>
+
+          @if (serieTemporal.length > 1) {
+            <div class="line-chart-wrapper">
+              <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" [attr.width]="'100%'" class="line-chart" preserveAspectRatio="none">
+                <g *ngFor="let t of yTicks">
+                  <rect [attr.x]="padLeft" [attr.y]="t.y" [attr.width]="plotWidth" height="1" fill="#E2E8F0"></rect>
+                  <text [attr.x]="padLeft - 8" [attr.y]="t.y + 4" text-anchor="end" class="chart-label">{{ t.label }}</text>
+                </g>
+                <polygon [attr.points]="areaPoints('ingresos')" class="chart-area chart-area-ingresos"></polygon>
+                <polygon [attr.points]="areaPoints('gastos')" class="chart-area chart-area-gastos"></polygon>
+                <polyline [attr.points]="polylinePoints('ingresos')" fill="none" stroke="#2563EB" stroke-width="2.5"></polyline>
+                <polyline [attr.points]="polylinePoints('gastos')" fill="none" stroke="#EF4444" stroke-width="2.5"></polyline>
+                <g *ngFor="let p of serieTemporal; index as i">
+                  <circle [attr.cx]="xPos(i)" [attr.cy]="yPos(p.ingresos)" r="3.5" fill="#2563EB"></circle>
+                  <circle [attr.cx]="xPos(i)" [attr.cy]="yPos(p.gastos)" r="3.5" fill="#EF4444"></circle>
+                </g>
+                <g *ngFor="let p of serieTemporal; index as i">
+                  <text [attr.x]="xPos(i)" [attr.y]="chartHeight - 8" text-anchor="middle" class="chart-label">{{ p.periodo }}</text>
+                </g>
+              </svg>
+            </div>
+          } @else {
+            <p class="text-muted text-center py-4 mb-0">Sin datos para el rango seleccionado</p>
+          }
+        </div>
+
+        <div class="card-custom p-4 mb-4">
+          <h5 class="mb-3"><i class="bi bi-list-task me-2 text-primary"></i>Tareas por estado</h5>
+          @if (tareasEstado.length > 0) {
+            <div class="ht-bars">
+              <div class="ht-row" *ngFor="let t of tareasEstado">
+                <span class="ht-label">{{ t.estado }}</span>
+                <div class="ht-track">
+                  <div class="ht-fill" [style.width.%]="tareasBarWidth(t.total)" [attr.title]="t.estado + ': ' + t.total"></div>
+                </div>
+                <span class="ht-value">{{ t.total }} · {{ t.promedioDias | number:'1.1-1' }} días</span>
+              </div>
+            </div>
+          } @else {
+            <p class="text-muted text-center py-4 mb-0">Sin tareas en el rango seleccionado</p>
+          }
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-lg-6">
+            <div class="card-custom">
+              <div class="card-body p-0">
+                <div class="p-3 border-bottom">
+                  <h5 class="mb-0"><i class="bi bi-grid-1x2 me-2 text-primary"></i>Top servicios por rentabilidad</h5>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-striped table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th>Servicio</th>
+                        <th class="text-end">Ingresos</th>
+                        <th class="text-end">Costos</th>
+                        <th class="text-end">Rentabilidad</th>
+                        <th class="text-end">Margen</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (s of topServicios; track s.servicioId) {
+                        <tr>
+                          <td><strong>{{ s.servicioNombre }}</strong></td>
+                          <td class="text-end">{{ s.ingresos | currency:'':'' }}</td>
+                          <td class="text-end">{{ s.costos | currency:'':'' }}</td>
+                          <td class="text-end" [class.text-danger]="s.rentabilidad < 0">{{ s.rentabilidad | currency:'':'' }}</td>
+                          <td class="text-end">{{ s.margenPct | number:'1.1-1' }}%</td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="5" class="text-center text-muted py-4">Sin datos</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card-custom">
+              <div class="card-body p-0">
+                <div class="p-3 border-bottom">
+                  <h5 class="mb-0"><i class="bi bi-people me-2 text-primary"></i>Top clientes</h5>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-striped table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th>Cliente</th>
+                        <th class="text-end">Facturado</th>
+                        <th class="text-end">Cobrado</th>
+                        <th class="text-end">Pendiente</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (c of topClientes; track c.clienteId) {
+                        <tr>
+                          <td><strong>{{ c.clienteNombre }}</strong></td>
+                          <td class="text-end">{{ c.facturado | currency:'':'' }}</td>
+                          <td class="text-end text-success">{{ c.cobrado | currency:'':'' }}</td>
+                          <td class="text-end text-danger">{{ c.pendiente | currency:'':'' }}</td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="4" class="text-center text-muted py-4">Sin datos</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="card-custom p-4 mb-4">
+        <p class="text-muted text-center mb-0">
+          <i class="bi bi-info-circle me-2"></i>
+          La información analítica está disponible para administradores y gerentes.
+        </p>
+      </div>
+    }
+
+    <div class="card-custom p-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="mb-0"><i class="bi bi-download me-2 text-primary"></i>Exportar reportes</h5>
+          <p class="text-muted mb-0 mt-1">Rango: {{ desde }} — {{ hasta }}</p>
+        </div>
+        @if (loadingExport) {
+          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+        }
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" (click)="exportarReporte('CSV')" [disabled]="loadingExport">
+          <i class="bi bi-filetype-csv me-1"></i> Exportar CSV
+        </button>
+        <button class="btn btn-outline-primary" (click)="exportarReporte('HTML')" [disabled]="loadingExport">
+          <i class="bi bi-filetype-html me-1"></i> Exportar HTML
+        </button>
+        <button class="btn btn-outline-secondary" (click)="exportarCuentasCobrar()" [disabled]="loadingExport">
+          <i class="bi bi-file-earmark-spreadsheet me-1"></i> Cuentas por cobrar CSV
+        </button>
+      </div>
     </div>
-  </div>
+  }
 </div>

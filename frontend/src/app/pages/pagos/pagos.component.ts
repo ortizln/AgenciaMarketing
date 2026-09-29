@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { PagoService } from '../../services/pago.service';
+import { GastoService } from '../../services/gasto.service';
 import { AuthService } from '../../services/auth.service';
 import { UsuarioService } from '../../services/usuario.service';
 import { ClienteService } from '../../services/cliente.service';
 import { ProyectoService } from '../../services/proyecto.service';
 import { Pago, Abono } from '../../models/pago.model';
+import { Gasto, GastoRequest } from '../../models/gasto.model';
 import { Usuario } from '../../models/usuario.model';
 import { Proyecto } from '../../models/proyecto.model';
 import { Cliente } from '../../models/cliente.model';
@@ -20,6 +22,8 @@ import { Cliente } from '../../models/cliente.model';
   styleUrls: ['./pagos.component.css']
 })
 export class PagosComponent implements OnInit {
+  activeTab: 'pagos' | 'gastos' = 'pagos';
+
   pagos: Pago[] = [];
   filteredPagos: Pago[] = [];
   empleados: Usuario[] = [];
@@ -45,6 +49,25 @@ export class PagosComponent implements OnInit {
   selectedPago: Pago | null = null;
   pagoToDelete: Pago | null = null;
 
+  gastos: Gasto[] = [];
+  filteredGastos: Gasto[] = [];
+  filterGastoProyecto = '';
+  filterGastoCategoria = '';
+  showGastoModal = false;
+  editingGasto = false;
+  gastoToDelete: Gasto | null = null;
+  gastosLoading = false;
+  gastosError = '';
+  categoriasGasto = ['MARKETING', 'PUBLICIDAD', 'HERRAMIENTAS', 'SALARIOS', 'OFICINA', 'VIAJES', 'SUBCONTRATACION', 'OTROS'];
+
+  newGasto: Partial<Gasto> = {
+    categoria: 'MARKETING',
+    monto: 0,
+    fecha: new Date().toISOString().split('T')[0],
+    proveedor: '',
+    formaPago: 'TRANSFERENCIA'
+  };
+
   newPago: Partial<Pago> = {
     montoTotal: 0,
     descripcion: '',
@@ -59,6 +82,7 @@ export class PagosComponent implements OnInit {
 
   constructor(
     private pagoService: PagoService,
+    private gastoService: GastoService,
     private authService: AuthService,
     private usuarioService: UsuarioService,
     private clienteService: ClienteService,
@@ -273,5 +297,133 @@ export class PagosComponent implements OnInit {
 
   isEmployee(): boolean {
     return this.authService.hasRole('EMPLEADO');
+  }
+
+  setTab(tab: 'pagos' | 'gastos') {
+    this.activeTab = tab;
+    if (tab === 'gastos' && this.gastos.length === 0) {
+      this.loadGastos();
+    }
+  }
+
+  loadGastos() {
+    this.gastosLoading = true;
+    this.gastosError = '';
+    this.gastoService.getAll().subscribe({
+      next: (data) => {
+        this.gastos = data;
+        this.filteredGastos = [...this.gastos];
+        this.gastosLoading = false;
+      },
+      error: (err) => {
+        console.error('Error loading gastos:', err);
+        this.gastosError = 'No se pudieron cargar los gastos. Verifica la conexión con el servidor.';
+        this.gastosLoading = false;
+      }
+    });
+  }
+
+  applyGastoFilters() {
+    this.filteredGastos = this.gastos.filter(g => {
+      if (this.filterGastoProyecto && g.proyectoId !== +this.filterGastoProyecto) return false;
+      if (this.filterGastoCategoria && g.categoria !== this.filterGastoCategoria) return false;
+      return true;
+    });
+  }
+
+  openNewGastoModal() {
+    this.editingGasto = false;
+    this.newGasto = {
+      categoria: 'MARKETING',
+      monto: 0,
+      fecha: new Date().toISOString().split('T')[0],
+      proveedor: '',
+      formaPago: 'TRANSFERENCIA'
+    };
+    this.showGastoModal = true;
+  }
+
+  openEditGastoModal(gasto: Gasto) {
+    this.editingGasto = true;
+    this.newGasto = {
+      id: gasto.id,
+      categoria: gasto.categoria,
+      descripcion: gasto.descripcion,
+      monto: gasto.monto,
+      fecha: gasto.fecha,
+      proveedor: gasto.proveedor,
+      formaPago: gasto.formaPago,
+      proyectoId: gasto.proyectoId
+    };
+    this.showGastoModal = true;
+  }
+
+  saveGasto() {
+    const payload: GastoRequest = {
+      categoria: this.newGasto.categoria!,
+      descripcion: this.newGasto.descripcion,
+      monto: this.newGasto.monto ?? 0,
+      fecha: this.newGasto.fecha!,
+      proveedor: this.newGasto.proveedor,
+      formaPago: this.newGasto.formaPago!,
+      proyectoId: this.newGasto.proyectoId
+    };
+    const request = this.editingGasto && this.newGasto.id
+      ? this.gastoService.update(this.newGasto.id, payload)
+      : this.gastoService.create(payload);
+    request.subscribe({
+      next: () => {
+        this.closeGastoModal();
+        this.loadGastos();
+      },
+      error: (err) => console.error('Error saving gasto:', err)
+    });
+  }
+
+  deleteGasto(gasto: Gasto) {
+    this.gastoToDelete = gasto;
+  }
+
+  confirmDeleteGasto() {
+    if (this.gastoToDelete?.id) {
+      this.gastoService.delete(this.gastoToDelete.id).subscribe({
+        next: () => {
+          this.gastoToDelete = null;
+          this.loadGastos();
+        },
+        error: (err) => console.error('Error deleting gasto:', err)
+      });
+    }
+  }
+
+  closeGastoModal() {
+    this.showGastoModal = false;
+    this.editingGasto = false;
+    this.newGasto = {
+      categoria: 'MARKETING',
+      monto: 0,
+      fecha: new Date().toISOString().split('T')[0],
+      proveedor: '',
+      formaPago: 'TRANSFERENCIA'
+    };
+  }
+
+  cancelDeleteGasto() {
+    this.gastoToDelete = null;
+  }
+
+  getFormaPagoLabel(forma: string): string {
+    const map: {[key: string]: string} = {
+      'EFECTIVO': 'Efectivo',
+      'TRANSFERENCIA': 'Transferencia',
+      'TARJETA_CREDITO': 'Tarjeta Crédito',
+      'TARJETA_DEBITO': 'Tarjeta Débito',
+      'CHEQUE': 'Cheque'
+    };
+    return map[forma] || forma;
+  }
+
+  gastoTotal(): number {
+    return this.filteredGastos.reduce((sum, g) => sum + (g.monto || 0), 0);
   }
 }

@@ -1,0 +1,1 @@
+import{a as o}from"./chunk-K7G7QVGL.js";import"./chunk-IZAR5QWE.js";import"./chunk-OA72YGLD.js";import"./chunk-POLL2CVR.js";var e=[{path:"",canActivate:[o],data:{roles:["ADMIN","MANAGER","EMPLEADO"]},loadComponent:()=>import("./chunk-TVXBVA2O.js").then(t=>t.CalendarioComponent)}];export{e as calendarioRoutes};

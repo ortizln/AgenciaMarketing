@@ -64,6 +64,18 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reportes/reportes.component').then(m => m.ReportesComponent)
       },
       {
+        path: 'comercial',
+        loadChildren: () => import('./pages/comercial/comercial.routes').then(m => m.comercialRoutes)
+      },
+      {
+        path: 'calendario',
+        loadChildren: () => import('./pages/calendario/calendario.routes').then(m => m.calendarioRoutes)
+      },
+      {
+        path: 'portal',
+        loadChildren: () => import('./pages/portal/portal.routes').then(m => m.portalRoutes)
+      },
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'

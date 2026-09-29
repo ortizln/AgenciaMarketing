@@ -32,6 +32,10 @@ public class Cliente {
     @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organizacion_id")
+    private Organizacion organizacion;
+
     @OneToMany(mappedBy = "cliente", cascade = CascadeType.ALL)
     private List<Proyecto> proyectos;
 
@@ -53,6 +57,8 @@ public class Cliente {
     public void setEstado(Estado estado) { this.estado = estado; }
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
+    public Organizacion getOrganizacion() { return organizacion; }
+    public void setOrganizacion(Organizacion organizacion) { this.organizacion = organizacion; }
     public List<Proyecto> getProyectos() { return proyectos; }
     public void setProyectos(List<Proyecto> proyectos) { this.proyectos = proyectos; }
 }

@@ -1,0 +1,603 @@
+<div class="fade-in">
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h1>Calendario Editorial</h1>
+      <p class="text-muted mb-0">Planifica y controla las publicaciones de contenido</p>
+    </div>
+    @if (isAdminOrManager()) {
+      <button class="btn btn-primary-custom" (click)="openNuevaPublicacion()">
+        <i class="bi bi-plus-lg"></i> Nueva Publicación
+      </button>
+    }
+  </div>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-2 col-6">
+      <div class="card-custom p-3 d-flex align-items-center gap-3">
+        <div class="metric-icon bg-info-light">
+          <i class="bi bi-calendar3 text-primary"></i>
+        </div>
+        <div>
+          <h3 class="mb-0">{{ totalPublicaciones }}</h3>
+          <small class="text-muted">Total</small>
+        </div>
+      </div>
+    </div>
+    @for (e of estados; track e.valor) {
+      <div class="col-md-2 col-6">
+        <div class="card-custom p-3 d-flex align-items-center gap-3">
+          <div class="metric-icon bg-info-light">
+            <span class="badge-custom" [class]="getEstadoBadgeClass(e.valor)">{{ e.etiqueta }}</span>
+          </div>
+          <div>
+            <h3 class="mb-0">{{ countEstado(e.valor) }}</h3>
+            <small class="text-muted">{{ e.etiqueta }}</small>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Filtros -->
+  <div class="card-custom mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="mb-0"><i class="bi bi-funnel me-2"></i>Filtros</h6>
+        <div class="btn-group" role="group">
+          <button class="btn btn-sm" [class]="vista === 'mes' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="switchVista('mes')">
+            <i class="bi bi-calendar-month"></i> Mes
+          </button>
+          <button class="btn btn-sm" [class]="vista === 'lista' ? 'btn-primary-custom' : 'btn-outline-custom'" (click)="switchVista('lista')">
+            <i class="bi bi-list-ul"></i> Lista
+          </button>
+        </div>
+      </div>
+      <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+          <label class="form-label">Proyecto</label>
+          <select class="form-select" [(ngModel)]="filterProyecto">
+            <option value="">Todos</option>
+            @for (p of proyectos; track p.id) {
+              <option [value]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Canal</label>
+          <select class="form-select" [(ngModel)]="filterCanal">
+            <option value="">Todos</option>
+            @for (c of canales; track c.valor) {
+              <option [value]="c.valor">{{ c.icono }} {{ c.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Estado</label>
+          <select class="form-select" [(ngModel)]="filterEstado">
+            <option value="">Todos</option>
+            @for (e of estados; track e.valor) {
+              <option [value]="e.valor">{{ e.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        @if (vista === 'lista') {
+          <div class="col-md-2">
+            <label class="form-label">Desde</label>
+            <input type="date" class="form-control" [(ngModel)]="filterDesde">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Hasta</label>
+            <input type="date" class="form-control" [(ngModel)]="filterHasta">
+          </div>
+        }
+        <div class="col-md-2 d-flex gap-2">
+          <button class="btn btn-primary-custom w-100" (click)="applyFilters()">
+            <i class="bi bi-search"></i> Filtrar
+          </button>
+          <button class="btn btn-outline-secondary" (click)="resetFilters()" title="Limpiar filtros">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  @if (errorMessage) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2 mb-0">Cargando publicaciones...</p>
+    </div>
+  }
+
+  <!-- VISTA MES -->
+  @if (!loading && vista === 'mes') {
+    <div class="card-custom">
+      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0">{{ mesActual | date:'MMMM yyyy' }}</h5>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-custom" (click)="cambiarMes(-1)">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button class="btn btn-sm btn-outline-custom" (click)="irAlMesActual()">Hoy</button>
+          <button class="btn btn-sm btn-outline-custom" (click)="cambiarMes(1)">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body p-2">
+        <div class="cal-grid cal-head">
+          @for (d of diasSemana; track d) {
+            <div class="cal-head-day">{{ d }}</div>
+          }
+        </div>
+        @for (semana of monthWeeks; track semana[0]?.fecha) {
+          <div class="cal-grid">
+            @for (dia of semana; track dia.fecha) {
+              <div class="cal-day" [class.cal-day-out]="!dia.enMesActual">
+                <div class="cal-day-num">{{ dia.diaNumero }}</div>
+                @for (pub of dia.publicaciones; track pub.id) {
+                  <div class="cal-mini" [class]="getEstadoBadgeClass(pub.estado)" (click)="openDetail(pub)" title="{{ pub.titulo }}">
+                    <span class="cal-mini-icon">{{ getCanalConfig(pub.canal).icono }}</span>
+                    <span class="cal-mini-text">
+                      {{ pub.horaPublicacion.substring(0, 5) }}
+                      <span class="cal-mini-titulo">{{ pub.titulo }}</span>
+                    </span>
+                  </div>
+                }
+                @if (dia.publicaciones.length === 0) {
+                  <div class="cal-empty">&nbsp;</div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- VISTA LISTA -->
+  @if (!loading && vista === 'lista') {
+    <div class="card-custom">
+      <div class="card-header">
+        <h5 class="mb-0">Lista de Publicaciones</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-custom table-striped table-hover table-responsive table-borderedmb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Canal</th>
+                <th>Título</th>
+                <th>Estado</th>
+                <th>Asignado a</th>
+                <th>Valor</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pub of filteredPublications; track pub.id) {
+                <tr class="fade-in">
+                  <td>
+                    <strong>{{ formatFecha(pub.fechaPublicacion) }}</strong>
+                    <small class="d-block text-muted">{{ formatHora(pub.horaPublicacion) }}</small>
+                  </td>
+                  <td>
+                    <span class="canal-chip">{{ getCanalConfig(pub.canal).icono }} {{ getCanalConfig(pub.canal).etiqueta }}</span>
+                  </td>
+                  <td>
+                    <strong>{{ pub.titulo }}</strong>
+                    @if (getTipoConfig(pub.tipoContenido).icono) {
+                      <small class="d-block text-muted">{{ getTipoConfig(pub.tipoContenido).icono }} {{ getTipoConfig(pub.tipoContenido).etiqueta }}</small>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge-custom" [class]="getEstadoBadgeClass(pub.estado)">
+                      {{ etiquetaEstado(pub.estado) }}
+                    </span>
+                  </td>
+                  <td>{{ pub.asignadoANombre || '—' }}</td>
+                  <td><strong class="text-success">{{ formatValor(pub.valorEconomico) }}</strong></td>
+                  <td>
+                    <button class="btn btn-sm btn-outline-custom me-1" (click)="openDetail(pub)" title="Detalle">
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    @if (esEditable(pub)) {
+                      <button class="btn btn-sm btn-outline-custom me-1" (click)="openEditarPublicacion(pub)" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    }
+                    @if (puedeEliminar(pub)) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="confirmDelete(pub)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">No hay publicaciones para los filtros seleccionados</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Modal Nuevo/Editar -->
+@if (showFormModal) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ isEditing ? 'Editar Publicación' : 'Nueva Publicación' }}</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label>Título *</label>
+          <input type="text" class="form-control" [(ngModel)]="formData.titulo" placeholder="Título de la publicación" maxlength="150">
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Proyecto *</label>
+              <select class="form-control" [(ngModel)]="formData.proyectoId">
+                <option value="">Seleccionar...</option>
+                @for (p of proyectos; track p.id) {
+                  <option [value]="p.id">{{ p.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Canal *</label>
+              <select class="form-control" [(ngModel)]="formData.canal">
+                <option value="">Seleccionar...</option>
+                @for (c of canales; track c.valor) {
+                  <option [value]="c.valor">{{ c.icono }} {{ c.etiqueta }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-group mb-3 mt-3">
+          <label>Tipo de contenido *</label>
+          <select class="form-control" [(ngModel)]="formData.tipoContenido">
+            <option value="">Seleccionar...</option>
+            @for (t of tiposContenido; track t.valor) {
+              <option [value]="t.valor">{{ t.icono }} {{ t.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group mb-3">
+          <label>Descripción</label>
+          <textarea class="form-control" [(ngModel)]="formData.descripcion" rows="3" placeholder="Descripción del contenido..."></textarea>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Fecha de publicación *</label>
+              <input type="date" class="form-control" [(ngModel)]="formData.fechaPublicacion">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Hora de publicación *</label>
+              <input type="time" class="form-control" [(ngModel)]="formData.horaPublicacion">
+            </div>
+          </div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Asignado a</label>
+              <select class="form-control" [(ngModel)]="formData.asignadoAId">
+                <option value="">Sin asignar</option>
+                @for (u of usuarios; track u.id) {
+                  <option [value]="u.id">{{ u.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label>Valor económico</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.valorEconomico" min="0" step="0.01">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-primary-custom" (click)="saveForm()" [disabled]="saving">
+          @if (saving) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Detalle -->
+@if (showDetailModal && selectedPublicacion) {
+  <div class="modal-overlay" (click)="closeDetailModal()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ selectedPublicacion.titulo }}</h3>
+        <button class="btn-close" (click)="closeDetailModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <!-- Info -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Canal / Tipo</small>
+              <p class="mb-0">
+                {{ getCanalConfig(selectedPublicacion.canal).icono }} {{ getCanalConfig(selectedPublicacion.canal).etiqueta }}
+                · {{ getTipoConfig(selectedPublicacion.tipoContenido).icono }} {{ getTipoConfig(selectedPublicacion.tipoContenido).etiqueta }}
+              </p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Fecha y hora</small>
+              <p class="mb-0">{{ formatFecha(selectedPublicacion.fechaPublicacion) }} — {{ formatHora(selectedPublicacion.horaPublicacion) }}</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Estado</small>
+              <p class="mb-0">
+                <span class="badge-custom" [class]="getEstadoBadgeClass(selectedPublicacion.estado)">
+                  {{ etiquetaEstado(selectedPublicacion.estado) }}
+                </span>
+              </p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Proyecto</small>
+              <p class="mb-0">{{ selectedPublicacion.proyectoNombre || '—' }}</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Asignado a</small>
+              <p class="mb-0">{{ selectedPublicacion.asignadoANombre || 'Sin asignar' }}</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Valor económico</small>
+              <p class="mb-0 text-success">{{ formatValor(selectedPublicacion.valorEconomico) }}</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Piezas</small>
+              <p class="mb-0">{{ selectedPublicacion.totalPiezas ?? 0 }} pieza(s)</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Publicación real</small>
+              <p class="mb-0">{{ formatFechaHora(selectedPublicacion.fechaPublicacionReal) }}</p>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="info-block">
+              <small class="text-muted">Creada</small>
+              <p class="mb-0">{{ formatFechaHora(selectedPublicacion.fechaCreacion) }}</p>
+            </div>
+          </div>
+        </div>
+
+        @if (selectedPublicacion.descripcion) {
+          <div class="card-custom p-3 mb-4">
+            <h6 class="mb-2"><i class="bi bi-card-text me-2"></i>Descripción</h6>
+            <p class="mb-0">{{ selectedPublicacion.descripcion }}</p>
+          </div>
+        }
+
+        <!-- Acciones según estado -->
+        @if (isAdminOrManager()) {
+          <div class="card-custom p-3 mb-4">
+            <h6 class="mb-3"><i class="bi bi-lightning-charge me-2"></i>Acciones</h6>
+            @switch (selectedPublicacion.estado) {
+              @case ('PLANEADA') {
+                <button class="btn btn-primary-custom me-2" (click)="cambiarEstado(selectedPublicacion, 'EN_PREPARACION')">
+                  <i class="bi bi-play-fill me-1"></i> Iniciar preparación
+                </button>
+                <button class="btn btn-danger" (click)="cancelar(selectedPublicacion)">
+                  <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+              }
+              @case ('EN_PREPARACION') {
+                <button class="btn btn-primary-custom me-2" (click)="cambiarEstado(selectedPublicacion, 'EN_REVISION')">
+                  <i class="bi bi-send me-1"></i> Enviar a revisión
+                </button>
+                <button class="btn btn-danger" (click)="cancelar(selectedPublicacion)">
+                  <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+              }
+              @case ('EN_REVISION') {
+                <button class="btn btn-outline-warning me-2" (click)="cambiarEstado(selectedPublicacion, 'EN_PREPARACION')">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i> Volver a preparación
+                </button>
+                <button class="btn btn-danger" (click)="cancelar(selectedPublicacion)">
+                  <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+                <small class="d-block mt-2 text-muted">Aprobar la(s) pieza(s) para pasar la publicación a <strong>APROBADA</strong>.</small>
+              }
+              @case ('APROBADA') {
+                <button class="btn btn-success" (click)="publicar(selectedPublicacion)">
+                  <i class="bi bi-megaphone me-1"></i> Publicar
+                </button>
+              }
+              @default {
+                <span class="text-muted">Sin acciones disponibles para este estado.</span>
+              }
+            }
+          </div>
+        }
+
+        <!-- Piezas -->
+        <div class="card-custom p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h6 class="mb-0"><i class="bi bi-paperclip me-2"></i>Piezas de contenido</h6>
+            @if (isAdminOrManager()) {
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <input type="file" class="form-control form-control-sm" style="max-width: 220px;" accept="image/*,video/*,application/pdf" (change)="onArchivoPiezaSeleccionado($event)">
+                <input type="text" class="form-control form-control-sm" style="max-width: 180px;" placeholder="Descripción" [(ngModel)]="descripcionPieza">
+                <button class="btn btn-sm btn-primary-custom" (click)="subirPieza()" [disabled]="uploadingPieza || !archivoPieza">
+                  @if (uploadingPieza) {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                  }
+                  <i class="bi bi-upload me-1"></i> Añadir pieza
+                </button>
+              </div>
+            }
+          </div>
+          @if (piezas.length === 0) {
+            <p class="text-muted mb-0">Sin piezas aún.</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-custom table-striped table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th>Versión</th>
+                    <th>Descripción</th>
+                    <th>Creador</th>
+                    <th>Fecha</th>
+                    <th class="text-end">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (pieza of piezas; track pieza.id) {
+                    <tr>
+                      <td><strong>v{{ pieza.version }}</strong></td>
+                      <td>
+                        <span>{{ pieza.descripcion || '—' }}</span>
+                        <small class="d-block text-muted">{{ pieza.archivo }}</small>
+                      </td>
+                      <td>{{ pieza.creadorNombre || '—' }}</td>
+                      <td>{{ formatFechaHora(pieza.fechaCreacion) }}</td>
+                      <td class="text-end" style="min-width: 150px;">
+                        @if (isAdminOrManager()) {
+                          <button class="btn btn-sm btn-outline-custom me-1" (click)="toggleHistorial(pieza)" title="Historial y revisión">
+                            <i class="bi bi-clock-history"></i>
+                          </button>
+                          <button class="btn btn-sm btn-outline-success me-1" (click)="abrirRevision(pieza)" title="Revisar">
+                            <i class="bi bi-check2-square"></i>
+                          </button>
+                          <button class="btn btn-sm btn-outline-danger" (click)="eliminarPieza(pieza.id!)" title="Eliminar pieza">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                    @if (piezaRevisionando?.id === pieza.id) {
+                      <tr class="table-light">
+                        <td colspan="5">
+                          <small class="text-muted d-block mb-2">
+                            <strong>Historial de revisiones:</strong>
+                          </small>
+                          @if (revisionesActuales.length === 0) {
+                            <small class="text-muted d-block">Sin revisiones registradas.</small>
+                          }
+                          @for (rev of revisionesActuales; track rev.id) {
+                            <small class="d-block mb-1">
+                              <span class="badge-custom" [class]="getRevisionBadge(rev.estado)">{{ rev.estado }}</span>
+                              @if (rev.comentario) {
+                                — {{ rev.comentario }}
+                              }
+                              · {{ rev.revisorNombre || '—' }} ({{ formatFechaHora(rev.fecha) }})
+                            </small>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        @if (esEditable(selectedPublicacion)) {
+          <button class="btn btn-outline-custom me-auto" (click)="closeDetailModal(); openEditarPublicacion(selectedPublicacion)">
+            <i class="bi bi-pencil me-1"></i> Editar
+          </button>
+        }
+        @if (puedeEliminar(selectedPublicacion)) {
+          <button class="btn btn-outline-danger me-auto" (click)="confirmDelete(selectedPublicacion)">
+            <i class="bi bi-trash me-1"></i> Eliminar
+          </button>
+        }
+        <button class="btn btn-secondary" (click)="closeDetailModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Revisión -->
+@if (showRevisionModal && piezaRevisionando) {
+  <div class="modal-overlay" (click)="closeRevisionModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Revisar pieza v{{ piezaRevisionando.version }}</h3>
+        <button class="btn-close" (click)="closeRevisionModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label>Comentario</label>
+          <textarea class="form-control" [(ngModel)]="comentarioRevision" rows="3" placeholder="Comentario de la revisión..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeRevisionModal()">Cancelar</button>
+        <button class="btn btn-outline-warning" (click)="solicitarCambios()">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Solicitar cambios
+        </button>
+        <button class="btn btn-success" (click)="aprobarPieza()">
+          <i class="bi bi-check-lg me-1"></i> Aprobar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Confirmar Eliminar -->
+@if (showDeleteConfirm) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Confirmar Eliminación</h3>
+        <button class="btn-close" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de eliminar la publicación <strong>{{ publicacionToDelete?.titulo }}</strong>?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" (click)="deletePublicacion()">Eliminar</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,54 @@
+/* === ANIMACIÓN === */
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Header */
+.page-header { margin-bottom: 1.5rem; }
+.page-header h1 { font-weight: 600; color: var(--color-dark); }
+
+/* Card */
+.card-custom { background: var(--color-white); border-radius: var(--border-radius); box-shadow: var(--shadow-sm); border: 1px solid #E2E8F0; }
+.card-custom .card-body { padding: 1.25rem; }
+
+/* Botones */
+.btn-primary-custom { background: var(--color-secondary); border: 1px solid var(--color-secondary); color: #fff; border-radius: var(--border-radius-sm); padding: 0.5rem 1rem; font-size: 0.875rem; transition: var(--transition); }
+.btn-primary-custom:hover { background: #1D4ED8; border-color: #1D4ED8; color: #fff; }
+.btn-outline-custom { background: transparent; border: 1px solid #CBD5E1; color: var(--color-dark); border-radius: var(--border-radius-sm); padding: 0.4rem 0.85rem; font-size: 0.875rem; transition: var(--transition); }
+.btn-outline-custom:hover { background: #E2E8F0; border-color: #94A3B8; color: var(--color-dark); }
+.btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+
+/* Badges */
+.badge-custom { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
+.estado-nuevo { background: rgba(100,116,139,.15); color: #475569; border-left: 3px solid #64748B; }
+.estado-contactado { background: rgba(59,130,246,.15); color: #1D4ED8; border-left: 3px solid #3B82F6; }
+.estado-negociacion { background: rgba(245,158,11,.15); color: #B45309; border-left: 3px solid #F59E0B; }
+.estado-ganado { background: rgba(16,185,129,.15); color: #047857; border-left: 3px solid #10B981; }
+.estado-perdido { background: rgba(239,68,68,.15); color: #B91C1C; border-left: 3px solid #EF4444; }
+.estado-inactivo { background: rgba(148,163,184,.15); color: #475569; border-left: 3px solid #94A3B8; }
+.estado-borrador { background: rgba(100,116,139,.15); color: #475569; border-left: 3px solid #64748B; }
+.estado-enviada { background: rgba(59,130,246,.15); color: #1D4ED8; border-left: 3px solid #3B82F6; }
+.estado-aceptada { background: rgba(16,185,129,.15); color: #047857; border-left: 3px solid #10B981; }
+.estado-rechazada { background: rgba(239,68,68,.15); color: #B91C1C; border-left: 3px solid #EF4444; }
+.estado-vencida { background: rgba(234,179,8,.15); color: #A16207; border-left: 3px solid #EAB308; }
+.estado-cancelada { background: rgba(148,163,184,.15); color: #475569; border-left: 3px solid #94A3B8; }
+.estado-activo { background: rgba(34,197,94,.2); color: #15803D; border-left: 3px solid #22C55E; }
+.estado-completado { background: rgba(16,185,129,.15); color: #047857; border-left: 3px solid #10B981; }
+
+/* Métricas */
+.metric-icon { width: 48px; height: 48px; border-radius: var(--border-radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+.bg-info-light { background: rgba(59,130,246,.1); }
+
+/* Tabla */
+.table-custom th { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Modal */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; z-index: 2000; backdrop-filter: blur(2px); padding: 2rem 0; }
+.modal-content { background: #fff; border-radius: var(--border-radius); width: 90%; max-width: 500px; box-shadow: var(--shadow-lg); animation: slideDown .2s ease; }
+.modal-sm { max-width: 400px; }
+.modal-lg { max-width: 900px; }
+.modal-header { padding: 1rem 1.5rem; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--color-dark); }
+.modal-body { padding: 1.5rem; max-height: 70vh; overflow-y: auto; }
+.modal-footer { padding: 1rem 1.5rem; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 0.5rem; }
+.btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #6B7280; line-height: 1; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }

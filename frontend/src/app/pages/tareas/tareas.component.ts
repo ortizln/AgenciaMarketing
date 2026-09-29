@@ -5,8 +5,15 @@ import { RouterModule } from '@angular/router';
 import { TareaService } from '../../services/tarea.service';
 import { ProyectoService } from '../../services/proyecto.service';
 import { AuthService } from '../../services/auth.service';
+import { ErrorService } from '../../services/error.service';
+import { EntregableService } from '../../services/entregable.service';
+import { TiempoService } from '../../services/tiempo.service';
+import { TareaDependenciaService } from '../../services/tarea-dependencia.service';
 import { Tarea } from '../../models/tarea.model';
 import { Proyecto } from '../../models/proyecto.model';
+import { Entregable, RevisionAccion } from '../../models/entregable.model';
+import { RegistroTiempo } from '../../models/registro-tiempo.model';
+import { TareaDependencia } from '../../models/tarea-dependencia.model';
 
 @Component({
   selector: 'app-tareas',
@@ -27,6 +34,23 @@ export class TareasComponent implements OnInit {
   selectedTask: any = {};
   taskToDelete: any = null;
 
+  showEntregablesModal = false;
+  entregables: Entregable[] = [];
+  selectedTarea: any = null;
+  uploading = false;
+  archivoSubir: File | null = null;
+  comentarioSubir = '';
+  versioneandoId: number | null = null;
+  archivoVersion: File | null = null;
+  comentarioVersion = '';
+
+  showTiempoModal = false;
+  tiempoActivo: RegistroTiempo | null = null;
+  historialTiempo: RegistroTiempo[] = [];
+  dependencias: TareaDependencia[] = [];
+  tareasDelProyecto: Tarea[] = [];
+  tareaDependienteSeleccionada = '';
+
   filterEstado = '';
   filterProyecto = '';
   filterCumplida = '';
@@ -38,7 +62,11 @@ export class TareasComponent implements OnInit {
   constructor(
     private tareaService: TareaService,
     private proyectoService: ProyectoService,
-    private authService: AuthService
+    private authService: AuthService,
+    private errorService: ErrorService,
+    private entregableService: EntregableService,
+    private tiempoService: TiempoService,
+    private tareaDependenciaService: TareaDependenciaService
   ) {}
 
   ngOnInit() {
@@ -182,9 +210,315 @@ export class TareasComponent implements OnInit {
     }
   }
 
+  openEntregables(task: any) {
+    this.selectedTarea = task;
+    this.entregables = [];
+    this.archivoSubir = null;
+    this.comentarioSubir = '';
+    this.versioneandoId = null;
+    this.archivoVersion = null;
+    this.comentarioVersion = '';
+    this.loadEntregables();
+    this.showEntregablesModal = true;
+  }
+
+  loadEntregables() {
+    if (!this.selectedTarea?.id) return;
+    this.entregableService.getByTarea(this.selectedTarea.id).subscribe({
+      next: (data) => this.entregables = data,
+      error: (err) => {
+        console.error('Error loading entregables:', err);
+        this.errorService.error('No se pudieron cargar los entregables.');
+      }
+    });
+  }
+
+  onArchivoSeleccionado(event: any) {
+    this.archivoSubir = event.target.files?.[0] ?? null;
+  }
+
+  onArchivoVersionSeleccionado(event: any) {
+    this.archivoVersion = event.target.files?.[0] ?? null;
+  }
+
+  subirEntregable() {
+    if (!this.selectedTarea?.id || !this.archivoSubir) return;
+    this.uploading = true;
+    this.entregableService.subir(this.selectedTarea.id, this.archivoSubir, this.comentarioSubir).subscribe({
+      next: () => {
+        this.uploading = false;
+        this.errorService.success('Entregable subido');
+        this.archivoSubir = null;
+        this.comentarioSubir = '';
+        this.loadEntregables();
+      },
+      error: (err) => {
+        console.error('Error uploading entregable:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo subir el entregable.'));
+        this.uploading = false;
+      }
+    });
+  }
+
+  subirVersion(entregableId: number) {
+    if (!this.archivoVersion) return;
+    this.uploading = true;
+    this.entregableService.agregarVersion(entregableId, this.archivoVersion, this.comentarioVersion).subscribe({
+      next: () => {
+        this.uploading = false;
+        this.errorService.success('Nueva versión subida');
+        this.versioneandoId = null;
+        this.archivoVersion = null;
+        this.comentarioVersion = '';
+        this.loadEntregables();
+      },
+      error: (err) => {
+        console.error('Error adding version:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo subir la versión.'));
+        this.uploading = false;
+      }
+    });
+  }
+
+  iniciarVersion(id: number) {
+    this.versioneandoId = id;
+    this.archivoVersion = null;
+    this.comentarioVersion = '';
+  }
+
+  cancelarVersion() {
+    this.versioneandoId = null;
+    this.archivoVersion = null;
+    this.comentarioVersion = '';
+  }
+
+  revisar(id: number, accion: RevisionAccion, comentario?: string) {
+    this.entregableService.revisar(id, accion, comentario || undefined).subscribe({
+      next: () => {
+        this.errorService.success(this.mensajeRevision(accion));
+        this.loadEntregables();
+      },
+      error: (err) => {
+        console.error('Error revising entregable:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo realizar la revisión.'));
+      }
+    });
+  }
+
+  eliminarEntregable(id: number) {
+    this.entregableService.eliminar(id).subscribe({
+      next: () => {
+        this.errorService.success('Entregable eliminado');
+        this.loadEntregables();
+      },
+      error: (err) => {
+        console.error('Error deleting entregable:', err);
+        this.errorService.error('No se pudo eliminar el entregable.');
+      }
+    });
+  }
+
+  descargarEntregable(id: number, version?: number) {
+    const url = this.entregableService.descargarUrl(id, version);
+    const authToken = localStorage.getItem('token') || '';
+    fetch(url, { headers: { Authorization: `Bearer ${authToken}` } }).then(res => {
+      if (!res.ok) throw new Error('Error al descargar');
+      return res.blob();
+    }).then(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = this.nombreDescarga(id, version);
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }).catch(err => {
+      console.error('Error downloading:', err);
+      this.errorService.error('No se pudo descargar el archivo.');
+    });
+  }
+
+  private nombreDescarga(id: number, version?: number): string {
+    const ent = this.entregables.find(e => e.id === id);
+    if (!ent) return 'entregable';
+    if (version !== undefined) {
+      const v = ent.versiones?.find(x => x.version === version);
+      return v?.nombreArchivo || ent.nombreArchivo;
+    }
+    return ent.nombreArchivo;
+  }
+
+  private mensajeRevision(accion: RevisionAccion): string {
+    switch (accion) {
+      case 'ENVIAR_REVISION': return 'Enviado a revisión';
+      case 'SOLICITAR_CAMBIOS': return 'Cambios solicitados';
+      case 'APROBAR': return 'Entregable aprobado';
+      case 'RECHAZAR': return 'Entregable rechazado';
+    }
+  }
+
+  getEstadoEntregableBadge(estado?: string): string {
+    const map: { [k: string]: string } = {
+      'BORRADOR': 'badge-info',
+      'EN_REVISION': 'badge-warning',
+      'CAMBIOS_SOLICITADOS': 'badge-danger',
+      'APROBADO': 'badge-success',
+      'RECHAZADO': 'badge-danger'
+    };
+    return map[estado || ''] || 'badge-info';
+  }
+
+  openTiempo(task: any) {
+    this.selectedTarea = task;
+    this.showTiempoModal = true;
+    this.tiempoActivo = null;
+    this.historialTiempo = [];
+    this.dependencias = [];
+    this.tareaDependienteSeleccionada = '';
+    this.refrescarPanelTiempo();
+    this.loadDependencias();
+  }
+
+  refrescarPanelTiempo() {
+    this.loadTiempoActivo();
+    this.loadHistorialTiempo();
+  }
+
+  loadTiempoActivo() {
+    this.tiempoService.getActivo().subscribe({
+      next: (data) => {
+        this.tiempoActivo = (data && data.id) ? data : null;
+      },
+      error: (err) => {
+        console.error('Error loading active time:', err);
+        this.tiempoActivo = null;
+      }
+    });
+  }
+
+  loadHistorialTiempo() {
+    if (!this.selectedTarea?.id) return;
+    this.tiempoService.getPorTarea(this.selectedTarea.id).subscribe({
+      next: (data) => this.historialTiempo = data,
+      error: (err) => {
+        console.error('Error loading time history:', err);
+        this.errorService.error('No se pudo cargar el historial de tiempo.');
+      }
+    });
+  }
+
+  iniciarTiempo() {
+    if (!this.selectedTarea?.id) return;
+    this.tiempoService.iniciar(this.selectedTarea.id).subscribe({
+      next: () => {
+        this.errorService.success('Tiempo iniciado');
+        this.refrescarPanelTiempo();
+      },
+      error: (err) => {
+        console.error('Error starting time:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo iniciar el tiempo.'));
+      }
+    });
+  }
+
+  finalizarTiempo() {
+    if (!this.tiempoActivo?.id) return;
+    this.tiempoService.finalizar(this.tiempoActivo.id).subscribe({
+      next: () => {
+        this.errorService.success('Tiempo finalizado');
+        this.refrescarPanelTiempo();
+      },
+      error: (err) => {
+        console.error('Error finishing time:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo finalizar el tiempo.'));
+      }
+    });
+  }
+
+  cancelarTiempo() {
+    if (!this.tiempoActivo?.id) return;
+    this.tiempoService.cancelar(this.tiempoActivo.id).subscribe({
+      next: () => {
+        this.errorService.error('Tiempo cancelado');
+        this.refrescarPanelTiempo();
+      },
+      error: (err) => {
+        console.error('Error canceling time:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo cancelar el tiempo.'));
+      }
+    });
+  }
+
+  loadDependencias() {
+    if (!this.selectedTarea?.id) return;
+    this.tareaDependenciaService.getDeTarea(this.selectedTarea.id).subscribe({
+      next: (data) => {
+        this.dependencias = data;
+        this.buildTareasDelProyecto();
+      },
+      error: (err) => {
+        console.error('Error loading dependencias:', err);
+        this.errorService.error('No se pudieron cargar las dependencias.');
+      }
+    });
+  }
+
+  buildTareasDelProyecto() {
+    const tareaId = this.selectedTarea?.id;
+    const proyectoId = this.selectedTarea?.proyectoId;
+    const yaAgregadas = new Set(this.dependencias.map(d => d.tareaDependienteId));
+    this.tareasDelProyecto = this.tasks.filter(t =>
+      t.id !== tareaId && t.proyectoId === proyectoId && !yaAgregadas.has(t.id!)
+    );
+  }
+
+  agregarDependencia() {
+    if (!this.selectedTarea?.id || !this.tareaDependienteSeleccionada) return;
+    this.tareaDependenciaService.agregar(this.selectedTarea.id, +this.tareaDependienteSeleccionada).subscribe({
+      next: () => {
+        this.errorService.success('Dependencia agregada');
+        this.tareaDependienteSeleccionada = '';
+        this.loadDependencias();
+      },
+      error: (err) => {
+        console.error('Error adding dependencia:', err);
+        this.errorService.error(this.extractErrorMessage(err, 'No se pudo agregar la dependencia.'));
+      }
+    });
+  }
+
+  quitarDependencia(id: number) {
+    this.tareaDependenciaService.eliminar(id).subscribe({
+      next: () => {
+        this.errorService.success('Dependencia eliminada');
+        this.loadDependencias();
+      },
+      error: (err) => {
+        console.error('Error deleting dependencia:', err);
+        this.errorService.error('No se pudo eliminar la dependencia.');
+      }
+    });
+  }
+
+  getEstadoTiempoBadge(estado?: string): string {
+    const map: { [k: string]: string } = {
+      'EN_PROGRESO': 'badge-warning',
+      'FINALIZADO': 'badge-success',
+      'CANCELADO': 'badge-danger'
+    };
+    return map[estado || ''] || 'badge-info';
+  }
+
+  private extractErrorMessage(err: any, fallback: string): string {
+    const details = err?.error?.detalles;
+    if (Array.isArray(details) && details.length > 0) {
+      return details.join('. ');
+    }
+    return err?.error?.message || fallback;
+  }
+
   closeModal() {
     this.showModal = false;
     this.showDeleteConfirm = false;
+    this.showTiempoModal = false;
     this.selectedTask = {};
     this.taskToDelete = null;
   }
